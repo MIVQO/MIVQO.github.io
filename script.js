@@ -4,7 +4,7 @@ const SUPABASE_KEY = "sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO";
 
 const WHATSAPP_NUMBER = "919496714212";
 const CONTACT_EMAIL = "shopmivqo@gmail.com";
-const WEBSITE_URL = "https://mivqo.github.io/mivqo/";
+const WEBSITE_URL = "https://mivqo.github.io/";
 
 if (!window.supabase) {
     throw new Error("Supabase library not loaded. Check index.html.");
@@ -58,12 +58,10 @@ let selectedCategory = "all";
 const productGrid = document.getElementById("productGrid");
 const categoryFilters = document.getElementById("categoryFilters");
 
-
 // PRODUCT PAGE URL
 function getProductURL(id) {
     return WEBSITE_URL + "product.html?id=" + encodeURIComponent(id);
 }
-
 
 // LOAD PRODUCTS
 async function loadProducts() {
@@ -105,7 +103,6 @@ async function loadProducts() {
             "<p>Unable to load products. Please refresh and try again.</p>";
     }
 }
-
 
 // LOAD CATEGORIES
 async function loadCategories() {
@@ -150,7 +147,6 @@ async function loadCategories() {
     });
 }
 
-
 // CATEGORY FILTER
 function filterCategory(category) {
     selectedCategory = category;
@@ -165,7 +161,6 @@ function filterCategory(category) {
 
     renderProducts(getFilteredProducts());
 }
-
 
 // GET FILTERED PRODUCTS
 function getFilteredProducts() {
@@ -186,7 +181,6 @@ function getFilteredProducts() {
         return matchesSearch && matchesCategory;
     });
 }
-
 
 // DISPLAY PRODUCTS
 function renderProducts(list) {
@@ -235,12 +229,10 @@ function renderProducts(list) {
     });
 }
 
-
 // SEARCH PRODUCTS
 function searchProducts() {
     renderProducts(getFilteredProducts());
 }
-
 
 // SHOW ALL PRODUCTS
 function showAllProducts() {
@@ -251,7 +243,6 @@ function showAllProducts() {
 
     filterCategory("all");
 }
-
 
 // PRODUCT DETAILS MODAL
 function showProductDetails(id) {
@@ -363,7 +354,6 @@ function showProductDetails(id) {
 
     document.body.appendChild(details);
 }
-
 
 // CHECKOUT FORM
 function showCheckoutForm(product) {
@@ -553,7 +543,6 @@ function showCheckoutForm(product) {
     details.appendChild(panel);
 }
 
-
 // MOBILE NAVIGATION
 function toggleMenu() {
     const nav = document.querySelector("nav");
@@ -562,7 +551,6 @@ function toggleMenu() {
         nav.classList.toggle("active");
     }
 }
-
 
 // START WEBSITE
 if (document.readyState === "loading") {
