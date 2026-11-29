@@ -537,6 +537,16 @@
         currentProduct = product;
 
         trackProductVisit(product.id);
+        // META PIXEL - VIEW CONTENT EVENT
+if (typeof fbq === "function") {
+  fbq("track", "ViewContent", {
+    content_ids: [String(product.id)],
+    content_name: product.name,
+    content_type: "product",
+    value: Number(product.price) || 0,
+    currency: "INR"
+  });
+}
 
         const title = product.seo_title || product.name;
 
