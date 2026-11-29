@@ -121,8 +121,6 @@
       font-weight: bold;
     }
 
-    /* ORDER FORM MODAL */
-
     .modal {
       display: none;
       position: fixed;
@@ -263,9 +261,31 @@
       }
     }
   </style>
+
+  <!-- Meta Pixel Code -->
+  <script>
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2186833335243050');
+  fbq('track', 'PageView');
+  </script>
+  <!-- End Meta Pixel Code -->
+
 </head>
 
 <body>
+
+  <!-- Meta Pixel NoScript -->
+  <noscript>
+    <img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=2186833335243050&ev=PageView&noscript=1"/>
+  </noscript>
 
   <header>
     <a class="logo" href="index.html">MIVQO</a>
@@ -327,70 +347,47 @@
 
         <div class="form-group">
           <label for="customerName">Full Name *</label>
-          <input
-            type="text"
-            id="customerName"
+          <input type="text" id="customerName"
             placeholder="Enter your full name"
-            autocomplete="name"
-            required
-          >
+            autocomplete="name" required>
         </div>
 
         <div class="form-group">
           <label for="customerPhone">Mobile Number *</label>
-          <input
-            type="tel"
-            id="customerPhone"
+          <input type="tel" id="customerPhone"
             placeholder="10-digit mobile number"
             inputmode="numeric"
             pattern="[6-9][0-9]{9}"
             maxlength="10"
-            autocomplete="tel"
-            required
-          >
+            autocomplete="tel" required>
         </div>
 
         <div class="form-group">
           <label for="customerAddress">House Name / House Number *</label>
-          <textarea
-            id="customerAddress"
+          <textarea id="customerAddress"
             placeholder="Enter your house name or house number"
-            autocomplete="street-address"
-            required
-          ></textarea>
+            autocomplete="street-address" required></textarea>
         </div>
 
         <div class="form-group">
           <label for="customerStreet">Street / Locality *</label>
-          <input
-            type="text"
-            id="customerStreet"
-            placeholder="Street or locality"
-            required
-          >
+          <input type="text" id="customerStreet"
+            placeholder="Street or locality" required>
         </div>
 
         <div class="form-row">
 
           <div class="form-group">
             <label for="customerCity">City / Town *</label>
-            <input
-              type="text"
-              id="customerCity"
+            <input type="text" id="customerCity"
               placeholder="City / Town"
-              autocomplete="address-level2"
-              required
-            >
+              autocomplete="address-level2" required>
           </div>
 
           <div class="form-group">
             <label for="customerDistrict">District *</label>
-            <input
-              type="text"
-              id="customerDistrict"
-              placeholder="District"
-              required
-            >
+            <input type="text" id="customerDistrict"
+              placeholder="District" required>
           </div>
 
         </div>
@@ -399,41 +396,27 @@
 
           <div class="form-group">
             <label for="customerState">State *</label>
-            <input
-              type="text"
-              id="customerState"
+            <input type="text" id="customerState"
               placeholder="State"
-              autocomplete="address-level1"
-              required
-            >
+              autocomplete="address-level1" required>
           </div>
 
           <div class="form-group">
             <label for="customerPincode">PIN Code *</label>
-            <input
-              type="text"
-              id="customerPincode"
+            <input type="text" id="customerPincode"
               placeholder="6-digit PIN"
               inputmode="numeric"
               pattern="[0-9]{6}"
               maxlength="6"
-              autocomplete="postal-code"
-              required
-            >
+              autocomplete="postal-code" required>
           </div>
 
         </div>
 
         <div class="form-group">
           <label for="customerQuantity">Quantity *</label>
-          <input
-            type="number"
-            id="customerQuantity"
-            value="1"
-            min="1"
-            max="99"
-            required
-          >
+          <input type="number" id="customerQuantity"
+            value="1" min="1" max="99" required>
         </div>
 
         <div class="order-summary" id="orderSummary">
