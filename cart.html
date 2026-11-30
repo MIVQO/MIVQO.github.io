@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16834a">
 <title>Your Cart | MIVQO</title>
-<style>#cartOrderForm{display:none}
+<style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f8fa;color:#202820}
 header{background:#fff;padding:18px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
 .logo{font-size:25px;font-weight:800;letter-spacing:2px;color:#16834a;text-decoration:none}
@@ -42,19 +42,12 @@ textarea{min-height:75px;resize:vertical}
 <section class="panel">
 <h2>Order Summary</h2>
 <div class="total"><span>Total</span><span id="cartTotal">₹0</span></div>
-<form id="cartOrderForm">
-<label for="buyerName">Full Name *</label><input id="buyerName" autocomplete="name" required>
-<label for="buyerPhone">Mobile Number *</label><input id="buyerPhone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
-<label for="buyerAddress">Delivery Address *</label><textarea id="buyerAddress" autocomplete="street-address" required></textarea>
-<label for="buyerPincode">PIN Code *</label><input id="buyerPincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-<button class="submit" type="submit">Continue to Checkout</button>
-</form>
-<p class="note">Your order details and payment method will be collected on the next page. No WhatsApp message is needed.</p>
+<a class="submit" href="checkout.html" style="display:block;text-align:center;text-decoration:none">Proceed to Checkout →</a>
+<p class="note">Continue to checkout to enter your delivery details and place your order securely. Payment: Cash on Delivery.</p>
 </section>
 </div>
 </main>
 <script>
-const WHATSAPP_NUMBER="919496714212";
 function getCart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
 function saveCart(cart){localStorage.setItem("mivqo_cart",JSON.stringify(cart));renderCart()}
 function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
@@ -83,10 +76,6 @@ function renderCart(){
  });
  document.getElementById("cartTotal").textContent=money(total);
 }
-document.getElementById("cartOrderForm").addEventListener("submit",e=>{
- e.preventDefault();
- window.location.href="checkout.html";
-});
 renderCart();
 </script>
 </body>
