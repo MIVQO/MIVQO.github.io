@@ -246,7 +246,17 @@ function renderProducts(list) {
             const addButton = document.createElement("button");
             addButton.className = "add-cart-btn";
             addButton.textContent = "Add to Cart";
-            addButton.onclick = () => addToCart(product);
+            const quantitySelect = document.createElement("select");
+            quantitySelect.className = "card-quantity";
+            quantitySelect.setAttribute("aria-label", "Select quantity for " + product.name);
+            for (let quantity = 1; quantity <= 10; quantity++) {
+                const option = document.createElement("option");
+                option.value = String(quantity);
+                option.textContent = "Qty: " + quantity;
+                quantitySelect.appendChild(option);
+            }
+            addButton.onclick = () => addToCart(product, Number(quantitySelect.value));
+            info.appendChild(quantitySelect);
             info.appendChild(addButton);
         }
 
@@ -440,29 +450,30 @@ function updateCartCount() {
     document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
 }
 
-function addToCart(product) {
+function addToCart(product, requestedQuantity = 1) {
     if (!product || product.type !== "own") {
         alert("Only MIVQO products can be added to the cart.");
         return;
     }
 
+    const quantityToAdd = Math.max(1, Math.min(99, Math.floor(Number(requestedQuantity) || 1)));
     const cart = getMivqoCart();
     const existing = cart.find(item => String(item.id) === String(product.id));
 
     if (existing) {
-        existing.quantity = Math.min(99, Number(existing.quantity || 1) + 1);
+        existing.quantity = Math.min(99, Number(existing.quantity || 1) + quantityToAdd);
     } else {
         cart.push({
             id: product.id,
             name: product.name,
             price: Number(product.price),
             image: product.image,
-            quantity: 1
+            quantity: quantityToAdd
         });
     }
 
     saveMivqoCart(cart);
-    alert("Added to your cart!");
+    alert(quantityToAdd + " item(s) added to your cart!");
 }
 
 document.addEventListener("DOMContentLoaded", updateCartCount);
