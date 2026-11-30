@@ -120,7 +120,8 @@ $("loginForm").addEventListener("submit", async event => {
         await verifyAdmin();
     } catch (error) {
         console.error("MIVQO admin login failed:", error);
-        showLogin("Login failed: " + (error.message || "Please try again."));
+        // Keep authentication errors generic; never reveal whether an email exists.
+        showLogin("Email or password is incorrect. Please check your details and try again.");
     } finally {
         button.disabled = false;
         button.textContent = "Login";
