@@ -504,7 +504,18 @@ function renderCardCartControl(container, product) {
             if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
         });
     };
-    container.append(minus, value, plus, confirm);
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "cancel-cart-btn";
+    cancel.textContent = "Back";
+    cancel.onclick = () => {
+        delete pendingCardQuantities[String(product.id)];
+        document.querySelectorAll(".cart-quantity-control").forEach(control => {
+            if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
+        });
+    };
+    container.append(minus, value, plus, confirm, cancel);
 }
 
 function setCartProductQuantity(product, quantity) {
