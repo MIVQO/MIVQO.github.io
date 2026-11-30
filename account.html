@@ -40,6 +40,8 @@ const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co"
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const linkedOrder=new URLSearchParams(location.search).get("order");
+if(linkedOrder) $("orderId").value=linkedOrder;
 const labels={new:"Order received",pending:"Pending confirmation",confirmed:"Order confirmed",processing:"Processing",shipped:"Shipped",out_for_delivery:"Out for delivery",delivered:"Delivered",return_requested:"Return requested",returned:"Returned",refunded:"Refunded",cancelled:"Cancelled"};
 const statuses=["new","pending","confirmed","processing","shipped","out_for_delivery","delivered"];
 function renderOrder(o){
