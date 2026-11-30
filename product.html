@@ -9,9 +9,10 @@
   <meta name="description" content="Discover quality products at MIVQO.">
   <meta name="robots" content="index, follow">
 
-  <link rel="canonical" href="https://mivqo.github.io/">
+  <link rel="canonical" href="https://mivqo.github.io/mivqo/product.html">
 
   <meta property="og:site_name" content="MIVQO">
+  <meta property="og:url" content="https://mivqo.github.io/mivqo/product.html">
   <meta property="og:type" content="product">
   <meta property="og:title" content="MIVQO">
   <meta property="og:description" content="Discover quality products at MIVQO.">
@@ -104,6 +105,16 @@
 
     .buy:hover {
       background: #16834a;
+    }
+
+    .affiliate-disclosure {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: #f3f8f4;
+      color: #657168;
+      font-size: 12px;
+      line-height: 1.55;
     }
 
     #message {
@@ -311,6 +322,10 @@
         <div class="price" id="price"></div>
 
         <p class="description" id="description"></p>
+
+        <p class="affiliate-disclosure" id="affiliateDisclosure" hidden>
+          This is an affiliate product. MIVQO may earn a commission if you purchase through this link, at no extra cost to you. Purchase and delivery are handled by the linked seller.
+        </p>
 
         <button class="buy" id="buyButton" type="button">
           Buy Now
@@ -612,6 +627,8 @@ if (typeof fbq === "function") {
         // BUY BUTTON
 
         const buyButton = document.getElementById("buyButton");
+        const affiliateDisclosure = document.getElementById("affiliateDisclosure");
+        affiliateDisclosure.hidden = product.product_type !== "affiliate";
 
         if (
           product.product_type === "affiliate" &&
