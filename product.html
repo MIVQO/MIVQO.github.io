@@ -621,6 +621,14 @@ if (typeof fbq === "function") {
           buyButton.textContent = "Buy Now";
 
           buyButton.onclick = () => {
+            if (typeof fbq === "function") {
+              fbq("trackCustom", "AffiliateOutboundClick", {
+                content_ids: [String(product.id)],
+                content_name: product.name,
+                content_type: "product",
+                destination: "affiliate"
+              });
+            }
             window.open(
               product.affiliate_url,
               "_blank",
@@ -689,6 +697,16 @@ if (typeof fbq === "function") {
       if (!currentProduct) return;
 
       document.getElementById("orderModal").style.display = "block";
+
+      if (typeof fbq === "function") {
+        fbq("track", "InitiateCheckout", {
+          content_ids: [String(currentProduct.id)],
+          content_name: currentProduct.name,
+          content_type: "product",
+          value: Number(currentProduct.price) || 0,
+          currency: "INR"
+        });
+      }
 
       document.getElementById("orderSummary").innerHTML =
         `<strong>Product:</strong> ${escapeHTML(currentProduct.name)}
@@ -847,6 +865,17 @@ Please confirm order.
 
         const whatsappURL =
           `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(orderMessage)}`;
+
+        // This records an order enquiry, not a completed purchase.
+        if (typeof fbq === "function") {
+          fbq("track", "Contact", {
+            content_ids: [String(currentProduct.id)],
+            content_name: currentProduct.name,
+            content_type: "product",
+            value: total,
+            currency: "INR"
+          });
+        }
 
         window.open(
           whatsappURL,
