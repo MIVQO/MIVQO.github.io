@@ -47,7 +47,14 @@ jobs:
 
           root = ET.Element("{" + namespace + "}urlset")
 
-          urls = [base]
+          urls = [
+              base,
+              base + "privacy-policy.html",
+              base + "shipping-policy.html",
+              base + "returns-refunds.html",
+              base + "terms.html",
+              base + "about.html"
+          ]
 
           for product in products:
               urls.append(
