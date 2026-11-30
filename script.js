@@ -6,6 +6,20 @@ const WHATSAPP_NUMBER = "919496714212";
 const CONTACT_EMAIL = "shopmivqo@gmail.com";
 const WEBSITE_URL = "https://mivqo.github.io/";
 
+// META PIXEL EVENT HELPERS
+function trackMetaStandardEvent(eventName, parameters = {}) {
+    if (typeof window.fbq === "function") {
+        window.fbq("track", eventName, parameters);
+    }
+}
+
+function trackMetaCustomEvent(eventName, parameters = {}) {
+    if (typeof window.fbq === "function") {
+        window.fbq("trackCustom", eventName, parameters);
+    }
+}
+
+
 if (!window.supabase) {
     throw new Error("Supabase library not loaded. Check index.html.");
 }
@@ -341,6 +355,12 @@ function showProductDetails(id) {
                 return;
             }
 
+            trackMetaCustomEvent("AffiliateOutboundClick", {
+                content_ids: [String(product.id)],
+                content_name: product.name,
+                content_type: "product",
+                destination: "affiliate"
+            });
             window.open(product.link, "_blank", "noopener,noreferrer");
         }
     };
@@ -357,6 +377,14 @@ function showProductDetails(id) {
 
 // CHECKOUT FORM
 function showCheckoutForm(product) {
+    trackMetaStandardEvent("InitiateCheckout", {
+        content_ids: [String(product.id)],
+        content_name: product.name,
+        content_type: "product",
+        value: Number(product.price) || 0,
+        currency: "INR"
+    });
+
     const details = document.querySelector("body > div[style*='position: fixed']");
 
     if (!details) return;
@@ -534,6 +562,15 @@ function showCheckoutForm(product) {
         const whatsappURL =
             "https://wa.me/" + WHATSAPP_NUMBER +
             "?text=" + encodeURIComponent(message);
+
+        // Contact = WhatsApp order enquiry; do not report it as Purchase.
+        trackMetaStandardEvent("Contact", {
+            content_ids: [String(product.id)],
+            content_name: product.name,
+            content_type: "product",
+            value: Number(product.price) || 0,
+            currency: "INR"
+        });
 
         window.open(whatsappURL, "_blank", "noopener,noreferrer");
         details.remove();
