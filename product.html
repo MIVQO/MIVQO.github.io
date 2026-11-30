@@ -107,6 +107,30 @@
       background: #16834a;
     }
 
+    .add-cart {
+      display: inline-block;
+      margin: 20px 0 0 8px;
+      padding: 15px 24px;
+      background: #fff;
+      color: #16834a;
+      border: 1px solid #16834a;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .cart-top {
+      float: right;
+      color: #16834a;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    @media(max-width:480px) {
+      .add-cart { margin: 10px 0 0; width: 100%; }
+      .buy { width: 100%; }
+    }
+
     .affiliate-disclosure {
       margin-top: 14px;
       padding: 10px 12px;
@@ -300,6 +324,7 @@
 
   <header>
     <a class="logo" href="index.html">MIVQO</a>
+    <a class="cart-top" href="cart.html">🛒 Cart <span id="cartCount">0</span></a>
   </header>
 
   <main>
@@ -329,6 +354,9 @@
 
         <button class="buy" id="buyButton" type="button">
           Buy Now
+        </button>
+        <button class="add-cart" id="addCartButton" type="button" hidden>
+          Add to Cart
         </button>
 
         <br>
@@ -474,6 +502,37 @@
 
     let currentProduct = null;
 
+
+
+    // SHOPPING CART - OWN MIVQO PRODUCTS ONLY
+    function readCart() {
+      try { return JSON.parse(localStorage.getItem("mivqo_cart") || "[]"); }
+      catch (error) { return []; }
+    }
+
+    function refreshCartCount() {
+      const count = readCart().reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+      document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
+    }
+
+    function addProductToCart(product) {
+      if (!product || product.product_type !== "own") return;
+      const cart = readCart();
+      const found = cart.find(item => String(item.id) === String(product.id));
+      if (found) found.quantity = Math.min(99, Number(found.quantity || 1) + 1);
+      else cart.push({
+        id: product.id,
+        name: product.name,
+        price: Number(product.price),
+        image: product.image_url || "",
+        quantity: 1
+      });
+      localStorage.setItem("mivqo_cart", JSON.stringify(cart));
+      refreshCartCount();
+      alert("Added to your cart!");
+    }
+
+    refreshCartCount();
 
     // VISITOR TRACKING
 
@@ -627,8 +686,11 @@ if (typeof fbq === "function") {
         // BUY BUTTON
 
         const buyButton = document.getElementById("buyButton");
+        const addCartButton = document.getElementById("addCartButton");
         const affiliateDisclosure = document.getElementById("affiliateDisclosure");
         affiliateDisclosure.hidden = product.product_type !== "affiliate";
+        addCartButton.hidden = product.product_type !== "own";
+        addCartButton.onclick = () => addProductToCart(product);
 
         if (
           product.product_type === "affiliate" &&
