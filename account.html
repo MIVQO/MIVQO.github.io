@@ -1,26 +1,69 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16834a"><title>My Account | MIVQO</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#1b2a20;font-family:Inter,Arial,sans-serif}header{background:#fff;border-bottom:1px solid #e5ece6;padding:17px 5%;display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;letter-spacing:2px;color:#16834a;text-decoration:none;font-size:24px}header a:last-child{color:#16834a;text-decoration:none;font-weight:700}main{max-width:850px;margin:32px auto;padding:0 18px}.panel{background:#fff;border:1px solid #e5ece6;border-radius:15px;padding:22px;margin-bottom:18px}.muted{color:#718075;font-size:13px;line-height:1.6}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #dce5dd;border-radius:8px;font:inherit}.btn{border:0;border-radius:8px;padding:12px 17px;background:#16834a;color:#fff;font-weight:700;cursor:pointer;width:100%}.order{border:1px solid #e5ece6;border-radius:12px;padding:16px;margin-top:15px}.status{display:inline-block;background:#edf7ef;color:#16834a;border-radius:30px;padding:6px 10px;font-size:12px;font-weight:800}.steps{display:flex;gap:5px;margin:14px 0}.step{flex:1;height:6px;border-radius:9px;background:#e8eee9}.step.done{background:#16834a}.items{background:#f7faf7;padding:12px;border-radius:8px;margin:12px 0}.error{color:#b42318;font-size:13px}.hidden{display:none!important}</style></head><body>
-<header><a class="brand" href="index.html">MIVQO</a><a href="index.html">Continue Shopping</a></header><main>
-<section class="panel"><h1>Track Your Order</h1><p class="muted">Your order details and latest delivery updates are shown below.</p><div id="message" class="muted" role="status">Loading your order…</div><div id="result" class="hidden"></div></section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16834a">
+<title>Track Your Order | MIVQO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#1b2a20;font-family:Inter,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid #e5ece6;padding:17px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;letter-spacing:2px;color:#16834a;text-decoration:none;font-size:24px}header a:last-child{color:#16834a;text-decoration:none;font-weight:700}
+main{max-width:760px;margin:42px auto;padding:0 18px}.panel{background:#fff;border:1px solid #e5ece6;border-radius:16px;padding:26px;margin-bottom:18px;box-shadow:0 8px 28px #173d2108}
+h1{margin:0 0 8px;font-size:28px}.muted{color:#718075;font-size:14px;line-height:1.6}
+.field{margin:18px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.field input{width:100%;padding:13px;border:1px solid #dce5dd;border-radius:9px;font:inherit;outline:none}.field input:focus{border-color:#16834a;box-shadow:0 0 0 3px #16834a18}
+.btn{border:0;border-radius:9px;padding:14px 17px;background:#16834a;color:#fff;font-weight:800;cursor:pointer;width:100%;font-size:15px}.btn:disabled{opacity:.65;cursor:wait}
+.error{color:#b42318;font-size:13px;margin-top:12px}.success{color:#16834a;font-size:13px;margin-top:12px}
+.order{border:1px solid #e5ece6;border-radius:12px;padding:18px;margin-top:18px}.status{display:inline-block;background:#edf7ef;color:#16834a;border-radius:30px;padding:7px 11px;font-size:12px;font-weight:800}
+.steps{display:flex;gap:5px;margin:16px 0}.step{flex:1;height:6px;border-radius:9px;background:#e8eee9}.step.done{background:#16834a}
+.items{background:#f7faf7;padding:13px;border-radius:9px;margin:12px 0;line-height:1.8}.row{display:flex;justify-content:space-between;gap:12px;margin:9px 0}.hidden{display:none!important}
+@media(max-width:520px){.panel{padding:19px}main{margin:25px auto}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">MIVQO</a><a href="index.html">Continue Shopping</a></header>
+<main>
+<section class="panel">
+<h1>Track Your Order</h1>
+<p class="muted">Enter the Order ID and mobile number used while placing your order to see the latest delivery status.</p>
+<form id="trackForm">
+<div class="field"><label for="orderId">Order ID</label><input id="orderId" name="orderId" placeholder="e.g. MIV-XXXXXXXXXX" autocomplete="off" required maxlength="40"></div>
+<div class="field"><label for="phone">Mobile Number</label><input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" required maxlength="14"></div>
+<button class="btn" id="trackBtn" type="submit">Track Order</button>
+<p id="message" class="muted" role="status" aria-live="polite"></p>
+</form>
+<div id="result" class="hidden"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
 const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co","sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO");
-const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
-const statuses=["new","pending","confirmed","processing","shipped","out_for_delivery","delivered"],labels={new:"Order received",pending:"Pending confirmation",confirmed:"Order confirmed",processing:"Processing",shipped:"Shipped",out_for_delivery:"Out for delivery",delivered:"Delivered",return_requested:"Return requested",returned:"Returned",refunded:"Refunded",cancelled:"Cancelled"};
-async function loadTracking(){
- const token=new URLSearchParams(location.search).get("token");
- if(!token||!/^[a-f0-9]{64}$/.test(token)){ $("message").textContent="This tracking link is invalid. Please contact MIVQO support."; return; }
- try{
-  const {data,error}=await db.rpc("get_mivqo_order_by_tracking_token",{p_token:token});
-  if(error)throw error;
-  if(!data){$("message").textContent="Order not found. Please contact MIVQO support.";return;}
-  const status=data.order_status,idx=statuses.indexOf(status);
-  const terminal=["cancelled","return_requested","returned"].includes(status)||data.payment_status==="refunded";
-  const steps=terminal?'<span class="status">'+esc(labels[status]||"Order update").toUpperCase()+'</span>':'<div class="steps">'+statuses.map((s,i)=>'<span class="step '+(i<=idx?'done':'')+'" title="'+labels[s]+'"></span>').join("")+'</div>';
-  const items=(data.items||[]).map(i=>'<div>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity)+'</div>').join("");
-  $("result").innerHTML='<article class="order"><div><b>Order '+esc(data.order_number)+'</b><p class="muted">Placed: '+new Date(data.created_at).toLocaleString("en-IN")+'</p></div><span class="status">'+esc(labels[status]||status).toUpperCase()+'</span>'+steps+'<h3>'+esc(labels[status]||status)+'</h3>'+(data.tracking_note?'<p class="items"><b>Latest update:</b> '+esc(data.tracking_note)+'</p>':'')+'<h3>Order Items</h3><div class="items">'+items+'</div><p>Subtotal: <b>'+money(data.subtotal)+'</b></p><p>Delivery: <b>'+money(data.delivery_charge)+'</b></p><p>Total: <b>'+money(data.total_amount)+'</b></p><p class="muted">Payment method: '+esc((data.payment_method||"").replaceAll("_"," ").toUpperCase())+'<br>Payment status: '+esc((data.payment_status||"").toUpperCase())+'</p><p class="muted">Last updated: '+new Date(data.updated_at||data.created_at).toLocaleString("en-IN")+'</p></article>';
-  $("message").classList.add("hidden");$("result").classList.remove("hidden");
- }catch(err){$("message").textContent="Unable to load this order right now. Please try again later.";}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const labels={new:"Order received",pending:"Pending confirmation",confirmed:"Order confirmed",processing:"Processing",shipped:"Shipped",out_for_delivery:"Out for delivery",delivered:"Delivered",return_requested:"Return requested",returned:"Returned",refunded:"Refunded",cancelled:"Cancelled"};
+const statuses=["new","pending","confirmed","processing","shipped","out_for_delivery","delivered"];
+function renderOrder(o){
+ const status=o.order_status||"new",idx=statuses.indexOf(status),terminal=["cancelled","return_requested","returned"].includes(status)||o.payment_status==="refunded";
+ const steps=terminal?'<p><span class="status">'+esc(labels[status]||"Order update").toUpperCase()+'</span></p>':'<div class="steps">'+statuses.map((s,i)=>'<span class="step '+(idx>=0&&i<=idx?"done":"")+'" title="'+esc(labels[s])+'"></span>').join("")+'</div>';
+ const items=Array.isArray(o.items)?o.items.map(i=>'<div>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity||1)+'</div>').join(""):'Order items unavailable';
+ $("result").innerHTML='<article class="order"><div class="row"><b>Order '+esc(o.order_number)+'</b><span class="status">'+esc(labels[status]||status).toUpperCase()+'</span></div>'+steps+'<h3>'+esc(labels[status]||status)+'</h3>'+(o.tracking_note?'<div class="items"><b>Latest update</b><br>'+esc(o.tracking_note)+'</div>':'')+'<h3>Order Items</h3><div class="items">'+items+'</div><div class="row"><span>Subtotal</span><b>'+money(o.subtotal)+'</b></div><div class="row"><span>Delivery</span><b>'+money(o.delivery_charge)+'</b></div><div class="row"><span>Total</span><b>'+money(o.total_amount)+'</b></div><p class="muted">Payment method: '+esc((o.payment_method||"").replaceAll("_"," ").toUpperCase())+'<br>Payment status: '+esc((o.payment_status||"").toUpperCase())+'<br>Order date: '+new Date(o.created_at).toLocaleString("en-IN")+'</p></article>';
+ $("result").classList.remove("hidden");
 }
-loadTracking();
-</script></body></html>
+$("trackForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("result").classList.add("hidden");$("result").innerHTML="";
+ const orderNumber=$("orderId").value.trim(),digits=$("phone").value.replace(/\D/g,"");
+ if(!orderNumber){$("message").className="error";$("message").textContent="Please enter your Order ID.";return}
+ if(!(digits.length===10||(digits.length===12&&digits.startsWith("91")))){$("message").className="error";$("message").textContent="Enter the same 10-digit mobile number used for the order.";return}
+ const phone=digits.length===10?"+91"+digits:"+"+digits;
+ const btn=$("trackBtn");btn.disabled=true;btn.textContent="Checking…";$("message").className="muted";$("message").textContent="Checking your order details…";
+ try{
+  const {data,error}=await db.rpc("get_mivqo_order_tracking",{p_order_number:orderNumber,p_phone:phone});
+  if(error)throw error;
+  if(!data){$("message").className="error";$("message").textContent="Order not found. Please check your Order ID and mobile number and try again.";return}
+  $("message").textContent="Order found successfully."; $("message").className="success";renderOrder(data);
+ }catch(err){$("message").className="error";$("message").textContent="Unable to check your order right now. Please try again later.";}
+ finally{btn.disabled=false;btn.textContent="Track Order";}
+});
+</script>
+</body>
+</html>
