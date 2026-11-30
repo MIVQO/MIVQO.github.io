@@ -931,3 +931,13 @@ footer { padding:50px 20px 35px; }
   font-weight:800;
   font-variant-numeric:tabular-nums;
 }
+
+
+/* Quantity selection is a draft until the customer confirms ADD */
+.cart-quantity-control{flex-wrap:wrap;justify-content:center;gap:7px;padding:5px}
+.cart-quantity-control .qty-step-btn{flex:0 0 32px;width:32px;height:32px}
+.cart-quantity-control .qty-step-value{flex:0 0 30px}
+.confirm-cart-btn{min-height:34px;padding:0 15px;border:0;border-radius:22px;background:#087443;color:#fff;font-size:10px;font-weight:800;letter-spacing:.4px;cursor:pointer}
+.confirm-cart-btn:hover{background:#075d36}
+.qty-step-btn:disabled{opacity:.45;cursor:not-allowed}
+.product-info .cart-quantity-control{margin-top:9px}
