@@ -243,20 +243,11 @@ function renderProducts(list) {
         info.append(name, price, button);
 
         if (product.type === "own") {
-            const addButton = document.createElement("button");
-            addButton.className = "add-cart-btn";
-            addButton.textContent = "Add to Cart";
-            addButton.onclick = () => {
-                const entered = window.prompt("How many units would you like to add?", "1");
-                if (entered === null) return;
-                const quantity = Number(entered.trim());
-                if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-                    alert("Please enter a whole number between 1 and 99.");
-                    return;
-                }
-                addToCart(product, quantity);
-            };
-            info.appendChild(addButton);
+            const cartControl = document.createElement("div");
+            cartControl.className = "cart-quantity-control";
+            cartControl.dataset.productId = String(product.id);
+            renderCardCartControl(cartControl, product);
+            info.appendChild(cartControl);
         }
 
         card.append(img, info);
@@ -449,30 +440,59 @@ function updateCartCount() {
     document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
 }
 
-function addToCart(product, requestedQuantity = 1) {
-    if (!product || product.type !== "own") {
-        alert("Only MIVQO products can be added to the cart.");
+function getCartProductQuantity(productId) {
+    const item = getMivqoCart().find(entry => String(entry.id) === String(productId));
+    return item ? Number(item.quantity || 0) : 0;
+}
+
+function renderCardCartControl(container, product) {
+    const quantity = getCartProductQuantity(product.id);
+    container.innerHTML = "";
+    if (quantity < 1) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "add-cart-btn";
+        add.textContent = "Add to Cart";
+        add.onclick = () => changeCartQuantity(product, 1);
+        container.appendChild(add);
         return;
     }
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.className = "qty-step-btn";
+    minus.textContent = "−";
+    minus.setAttribute("aria-label", "Decrease quantity");
+    minus.onclick = () => changeCartQuantity(product, -1);
+    const value = document.createElement("span");
+    value.className = "qty-step-value";
+    value.textContent = quantity;
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "qty-step-btn";
+    plus.textContent = "+";
+    plus.setAttribute("aria-label", "Increase quantity");
+    plus.onclick = () => changeCartQuantity(product, 1);
+    container.append(minus, value, plus);
+}
 
-    const quantityToAdd = Math.max(1, Math.min(99, Math.floor(Number(requestedQuantity) || 1)));
+function changeCartQuantity(product, delta) {
+    if (!product || product.type !== "own") return;
     const cart = getMivqoCart();
-    const existing = cart.find(item => String(item.id) === String(product.id));
-
-    if (existing) {
-        existing.quantity = Math.min(99, Number(existing.quantity || 1) + quantityToAdd);
-    } else {
-        cart.push({
-            id: product.id,
-            name: product.name,
-            price: Number(product.price),
-            image: product.image,
-            quantity: quantityToAdd
-        });
+    const item = cart.find(entry => String(entry.id) === String(product.id));
+    if (!item && delta > 0) {
+        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:1});
+    } else if (item) {
+        item.quantity = Math.max(0, Math.min(99, Number(item.quantity || 0) + delta));
+        if (item.quantity === 0) cart.splice(cart.indexOf(item), 1);
     }
-
     saveMivqoCart(cart);
-    alert(quantityToAdd + " item(s) added to your cart!");
+    document.querySelectorAll(".cart-quantity-control").forEach(control => {
+        if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
+    });
+}
+
+function addToCart(product) {
+    changeCartQuantity(product, 1);
 }
 
 document.addEventListener("DOMContentLoaded", updateCartCount);
