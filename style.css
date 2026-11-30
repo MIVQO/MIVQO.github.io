@@ -794,3 +794,26 @@ footer { padding:50px 20px 35px; }
 .about-side-caption{font-size:8px;letter-spacing:1.6px;font-weight:800;color:#6c8c72;margin-top:15px}
 .about-brand-logo{display:none}
 @media(max-width:768px){.about-side{min-height:175px;padding:24px 27px}.about-side strong{font-size:32px}}
+
+
+/* Search field: clean, consistently aligned magnifier */
+.search-box{display:block;width:100%;max-width:500px;position:relative}
+.search-box .search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:17px;height:17px;font-size:0;line-height:0;pointer-events:none}
+.search-box .search-icon:before{content:"";position:absolute;width:10px;height:10px;border:2px solid #668071;border-radius:50%;left:0;top:0}
+.search-box .search-icon:after{content:"";position:absolute;width:7px;height:2px;background:#668071;border-radius:2px;left:10px;top:12px;transform:rotate(45deg);transform-origin:left center}
+.search-box input{display:block;width:100%;appearance:none;-webkit-appearance:none;padding-left:48px}
+.search-box input::-webkit-search-cancel-button{-webkit-appearance:none}
+
+/* Center and balance the editorial message on every screen */
+.about-side{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;width:100%;min-width:0;overflow:hidden;padding:28px 18px}
+.about-side-kicker{display:block;margin:0 0 13px;line-height:1.4;text-align:center}
+.about-side strong{display:block;width:100%;font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-1.2px;text-align:center;overflow-wrap:normal}
+.about-side-caption{display:block;margin:14px 0 0;line-height:1.5;text-align:center;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:768px){
+ .search-box{max-width:100%;margin:24px 0}
+ .search-box input{font-size:13px;padding:14px 15px 14px 46px}
+ .about-side{min-height:175px;padding:23px 14px}
+ .about-side strong{font-size:clamp(27px,8vw,34px);line-height:1.12;letter-spacing:-.8px}
+ .about-side-kicker{font-size:8px;letter-spacing:1.7px}
+ .about-side-caption{font-size:7px;letter-spacing:1.2px}
+}
