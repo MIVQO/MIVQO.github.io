@@ -246,17 +246,16 @@ function renderProducts(list) {
             const addButton = document.createElement("button");
             addButton.className = "add-cart-btn";
             addButton.textContent = "Add to Cart";
-            const quantitySelect = document.createElement("select");
-            quantitySelect.className = "card-quantity";
-            quantitySelect.setAttribute("aria-label", "Select quantity for " + product.name);
-            for (let quantity = 1; quantity <= 10; quantity++) {
-                const option = document.createElement("option");
-                option.value = String(quantity);
-                option.textContent = "Qty: " + quantity;
-                quantitySelect.appendChild(option);
-            }
-            addButton.onclick = () => addToCart(product, Number(quantitySelect.value));
-            info.appendChild(quantitySelect);
+            addButton.onclick = () => {
+                const entered = window.prompt("How many units would you like to add?", "1");
+                if (entered === null) return;
+                const quantity = Number(entered.trim());
+                if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+                    alert("Please enter a whole number between 1 and 99.");
+                    return;
+                }
+                addToCart(product, quantity);
+            };
             info.appendChild(addButton);
         }
 
