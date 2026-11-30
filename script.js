@@ -237,6 +237,15 @@ function renderProducts(list) {
         };
 
         info.append(name, price, button);
+
+        if (product.type === "own") {
+            const addButton = document.createElement("button");
+            addButton.className = "add-cart-btn";
+            addButton.textContent = "Add to Cart";
+            addButton.onclick = () => addToCart(product);
+            info.appendChild(addButton);
+        }
+
         card.append(img, info);
 
         productGrid.appendChild(card);
@@ -595,3 +604,53 @@ if (document.readyState === "loading") {
 } else {
     loadProducts();
 }
+
+
+// =====================================
+// MIVQO SHOPPING CART (OWN PRODUCTS ONLY)
+// =====================================
+function getMivqoCart() {
+    try {
+        return JSON.parse(localStorage.getItem("mivqo_cart") || "[]");
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveMivqoCart(cart) {
+    localStorage.setItem("mivqo_cart", JSON.stringify(cart));
+    updateCartCount();
+}
+
+function updateCartCount() {
+    const count = getMivqoCart().reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
+}
+
+function addToCart(product) {
+    if (!product || product.type !== "own") {
+        alert("Only MIVQO products can be added to the cart.");
+        return;
+    }
+
+    const cart = getMivqoCart();
+    const existing = cart.find(item => String(item.id) === String(product.id));
+
+    if (existing) {
+        existing.quantity = Math.min(99, Number(existing.quantity || 1) + 1);
+    } else {
+        cart.push({
+            id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            image: product.image,
+            quantity: 1
+        });
+    }
+
+    saveMivqoCart(cart);
+    alert("Added to your cart!");
+}
+
+document.addEventListener("DOMContentLoaded", updateCartCount);
+updateCartCount();
