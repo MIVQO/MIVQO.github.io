@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f7faf6">
+    <meta name="theme-color" content="#087443">
     <title>MIVQO® | Discover Products & Shop Better Deals Online</title>
-    <meta name="description" content="Discover useful products, trending finds and handpicked collections at MIVQO. Explore products and shop better online.">
-    <meta name="keywords" content="MIVQO, MIVQO online, useful products, trending products, lifestyle products, fashion, accessories, gadgets">
+    <meta name="description" content="Discover useful products, trending finds and handpicked collections at MIVQO. More than just shopping.">
+    <meta name="keywords" content="MIVQO, online shopping, useful products, trending products, lifestyle, fashion, accessories, gadgets">
     <meta name="author" content="MIVQO">
     <meta name="robots" content="index, follow">
     <meta name="google-site-verification" content="_SoQOUiZfHACBe1iS_aUtaj68Ghe_mfp2ep6wb0Jj2Q">
@@ -23,39 +23,37 @@
     <meta name="twitter:image" content="https://mivqo.github.io/images/logo.png.jpeg">
     <link rel="icon" type="image/jpeg" href="images/logo.png.jpeg">
     <link rel="apple-touch-icon" href="images/logo.png.jpeg">
-    <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://ysufdooypagdusicjrfv.supabase.co" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
     <script type="application/ld+json">
     {
-        "@context": "https://schema.org",
-        "@graph": [
-            {"@type":"WebSite","name":"MIVQO","alternateName":"MIVQO - More Than Just Shopping","url":"https://mivqo.github.io/"},
-            {"@type":"Organization","name":"MIVQO","url":"https://mivqo.github.io/","logo":"https://mivqo.github.io/images/logo.png.jpeg","email":"shopmivqo@gmail.com"}
-        ]
+      "@context":"https://schema.org",
+      "@graph":[
+        {"@type":"WebSite","name":"MIVQO","alternateName":"MIVQO - More Than Just Shopping","url":"https://mivqo.github.io/"},
+        {"@type":"Organization","name":"MIVQO","url":"https://mivqo.github.io/","logo":"https://mivqo.github.io/images/logo.png.jpeg","email":"shopmivqo@gmail.com"}
+      ]
     }
     </script>
     <!-- Meta Pixel Code -->
     <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '2186833335243050');
-    fbq('track', 'PageView');
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','2186833335243050');fbq('track','PageView');
     </script>
     <!-- End Meta Pixel Code -->
 </head>
 <body>
-    <noscript>
-        <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=2186833335243050&ev=PageView&noscript=1"/>
-    </noscript>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=2186833335243050&ev=PageView&noscript=1" alt=""></noscript>
+
+    <div class="announcement-bar">
+        <span>DISCOVER · EXPLORE · SHOP</span>
+        <span>More Than Just Shopping</span>
+        <a href="account.html">Track your order ↗</a>
+    </div>
 
     <header class="navbar">
         <a href="#home" class="logo" aria-label="MIVQO home">
@@ -63,37 +61,36 @@
             <span class="logo-text"><strong>MIVQO</strong><small>MORE THAN JUST SHOPPING</small></span>
         </a>
         <nav aria-label="Main navigation">
-            <a href="#home">Home</a>
+            <a href="#home" class="nav-active">Home</a>
             <a href="#products">Shop</a>
             <a href="#about">About</a>
-            <a href="account.html" id="accountNav">Track Order</a>
+            <a href="mailto:shopmivqo@gmail.com">Contact</a>
         </nav>
-        <a class="cart-link" href="cart.html" aria-label="Shopping cart">🛒 Cart <span id="cartCount">0</span></a>
-        <button class="menu-btn" onclick="toggleMenu()" aria-label="Toggle menu" aria-expanded="false">☰</button>
+        <div class="header-actions">
+            <a class="track-link" href="account.html" aria-label="Track order">Track Order</a>
+            <a class="cart-link" href="cart.html" aria-label="Shopping cart"><span class="cart-symbol">🛒</span><span class="cart-label">Cart</span><span id="cartCount">0</span></a>
+            <button class="menu-btn" onclick="toggleMenu()" aria-label="Toggle menu" aria-expanded="false">☰</button>
+        </div>
     </header>
 
     <main>
         <section class="hero" id="home">
             <div class="hero-inner">
                 <div class="hero-content">
-                    <span class="hero-kicker"><span class="kicker-dot"></span> A LITTLE BETTER EVERY DAY</span>
-                    <h1>Good finds.<br><span>Better choices.</span></h1>
-                    <p>Discover useful products, fresh finds and handpicked picks that make everyday shopping feel simpler.</p>
+                    <span class="hero-kicker"><span class="kicker-dot"></span> SMART CHOICES. BETTER FINDS.</span>
+                    <h1>Shop smarter<br>with <span>MIVQO.</span></h1>
+                    <p>Discover useful products, fresh finds and handpicked collections — all in one place.</p>
                     <div class="hero-actions">
-                        <a href="#products" class="hero-btn">Explore collection <span aria-hidden="true">→</span></a>
+                        <a href="#products" class="hero-btn">Shop collection <span aria-hidden="true">→</span></a>
                         <a href="#about" class="hero-secondary">Discover MIVQO</a>
                     </div>
-                    <div class="hero-note"><span aria-hidden="true">✳</span> Thoughtfully selected. Easy to explore.</div>
+                    <div class="hero-note"><span aria-hidden="true">✳</span> More than just shopping. A better way to discover.</div>
                 </div>
-                <div class="hero-art" aria-label="MIVQO brand showcase">
-                    <div class="art-orbit orbit-one"></div>
-                    <div class="art-orbit orbit-two"></div>
-                    <div class="art-glow"></div>
-                    <div class="art-card">
-                        <div class="art-card-top"><span class="art-mark">M.</span><span class="art-label">THE MIVQO EDIT</span></div>
-                        <div class="art-main">Find your<br><em>next favourite.</em></div>
-                        <div class="art-card-bottom"><span>DISCOVER · EXPLORE · SHOP</span><span class="art-arrow">↗</span></div>
-                    </div>
+                <div class="hero-art" aria-label="MIVQO featured collection">
+                    <div class="hero-shape shape-one"></div><div class="hero-shape shape-two"></div>
+                    <div class="hero-product product-back"><span>TECH</span><b>01</b></div>
+                    <div class="hero-product product-mid"><span>DAILY</span><b>02</b></div>
+                    <div class="hero-product product-front"><span>THE MIVQO EDIT</span><strong>Find your<br><em>next favourite.</em></strong><small>DISCOVER · EXPLORE · SHOP</small></div>
                     <div class="floating-chip chip-top">CURATED FINDS <span>✳</span></div>
                     <div class="floating-chip chip-bottom"><span class="chip-dot"></span> Made for everyday discovery</div>
                 </div>
@@ -101,23 +98,23 @@
             <div class="hero-bottom-line"><span>MORE THAN JUST SHOPPING</span><span>SCROLL TO EXPLORE ↓</span></div>
         </section>
 
-        <section class="benefit-strip" aria-label="Shopping information">
-            <div class="benefit-item"><span class="benefit-icon">✳</span><div><strong>Handpicked finds</strong><small>Explore useful discoveries</small></div></div>
-            <div class="benefit-item"><span class="benefit-icon">⌕</span><div><strong>Easy discovery</strong><small>Search and browse simply</small></div></div>
-            <div class="benefit-item"><span class="benefit-icon">↗</span><div><strong>Clear product links</strong><small>Know where your purchase goes</small></div></div>
+        <section class="benefit-strip" aria-label="MIVQO shopping experience">
+            <div class="benefit-item"><span class="benefit-icon">✳</span><div><strong>Handpicked finds</strong><small>Discover useful products</small></div></div>
+            <div class="benefit-item"><span class="benefit-icon">⌕</span><div><strong>Easy discovery</strong><small>Browse by category or search</small></div></div>
+            <div class="benefit-item"><span class="benefit-icon">↗</span><div><strong>Simple shopping</strong><small>Clear product information</small></div></div>
         </section>
 
         <section class="products-section" id="products">
             <div class="section-heading">
-                <div><span class="tag">THE MIVQO COLLECTION</span><h2>Find something <span>you’ll love.</span></h2><p>Browse the latest products and handpicked discoveries.</p></div>
+                <div><span class="tag">THE MIVQO COLLECTION</span><h2>Find something <span>you’ll love.</span></h2><p>Explore products and handpicked discoveries.</p></div>
                 <a class="desktop-shop-link" href="#products">Explore all products <span>↘</span></a>
             </div>
-            <div class="search-box">
+            <label class="search-box">
                 <span class="search-icon" aria-hidden="true">⌕</span>
-                <input type="text" id="searchInput" placeholder="Search products, categories..." oninput="searchProducts()" aria-label="Search products">
-            </div>
+                <input type="search" id="searchInput" placeholder="Search products or categories..." oninput="searchProducts()" aria-label="Search products">
+            </label>
             <div class="category-section">
-                <div class="category-heading"><h3>Explore categories</h3><span>FIND YOUR INTEREST</span></div>
+                <div class="category-heading"><h3>Shop by category</h3><span>FIND YOUR INTEREST</span></div>
                 <div class="category-filters" id="categoryFilters">
                     <button class="category-btn active" data-category="all" onclick="filterCategory('all')">All Products</button>
                 </div>
@@ -137,22 +134,22 @@
         </section>
     </main>
 
-    <footer>
-        <a href="#home" class="footer-logo">MIVQO<span>®</span></a>
-        <p class="footer-tagline">MORE THAN JUST SHOPPING</p>
-        <p>Discover • Explore • Shop</p>
-        <p><a href="mailto:shopmivqo@gmail.com">shopmivqo@gmail.com</a></p>
-        <p class="copyright">© 2026 MIVQO. All rights reserved.</p>
+    <footer class="site-footer">
+        <div class="footer-main">
+            <div class="footer-brand">
+                <a href="#home" class="footer-logo">MIVQO<span>®</span></a>
+                <p class="footer-tagline">MORE THAN JUST SHOPPING</p>
+                <p>Discover useful products, fresh finds and handpicked collections.</p>
+                <a class="footer-email" href="mailto:shopmivqo@gmail.com">shopmivqo@gmail.com</a>
+            </div>
+            <div class="footer-column"><h3>Explore</h3><a href="#home">Home</a><a href="#products">Shop</a><a href="#about">About MIVQO</a><a href="account.html">Track Order</a></div>
+            <div class="footer-column"><h3>Help &amp; Policies</h3><a href="shipping-policy.html">Shipping Policy</a><a href="returns-refunds.html">Returns &amp; Refunds</a><a href="privacy-policy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></div>
+            <div class="footer-column footer-social"><h3>Stay connected</h3><p>Have a question about a product or order?</p><a href="mailto:shopmivqo@gmail.com">Contact our team ↗</a></div>
+        </div>
+        <div class="footer-bottom"><span>© 2026 MIVQO. All rights reserved.</span><span>Made with care in Kerala</span></div>
         <p class="disclosure">Some product links may be affiliate links. We may earn a commission at no extra cost to you.</p>
-        <nav class="footer-links" aria-label="Policies and information">
-            <a href="about.html">About</a>
-            <a href="privacy-policy.html">Privacy Policy</a>
-            <a href="shipping-policy.html">Shipping</a>
-            <a href="returns-refunds.html">Returns &amp; Refunds</a>
-            <a href="terms.html">Terms</a>
-            <a href="mailto:shopmivqo@gmail.com">Contact</a>
-        </nav>
     </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
 </body>
