@@ -635,7 +635,7 @@ if (typeof fbq === "function") {
           buyButton.textContent = "Buy Now";
 
           buyButton.onclick = () => {
-            window.location.href = "checkout.html?product=" + encodeURIComponent(product.id);
+            (async () => { const { data: { session } } = await supabaseClient.auth.getSession(); const target = "checkout.html?product=" + encodeURIComponent(product.id); window.location.href = session ? target : "login.html?next=" + encodeURIComponent(target); })();
           };
 
         }
