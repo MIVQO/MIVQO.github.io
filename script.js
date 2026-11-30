@@ -394,7 +394,10 @@ function showCheckoutForm(product) {
         value: Number(product.price) || 0,
         currency: "INR"
     });
-    window.location.href = "checkout.html?product=" + encodeURIComponent(product.id);
+    const target = "checkout.html?product=" + encodeURIComponent(product.id);
+    supabaseClient.auth.getSession().then(({ data }) => {
+        window.location.href = data.session ? target : "login.html?next=" + encodeURIComponent(target);
+    });
 }
 
 // MOBILE NAVIGATION
