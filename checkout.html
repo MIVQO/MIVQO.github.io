@@ -48,14 +48,17 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  const value=id=>document.getElementById(id).value.trim();
  const payload={customer_name:value("name"),customer_phone:phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:document.querySelector('input[name="payment"]:checked').value,items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
  try{
-  const {data,error}=await db.from("orders").insert(payload).select("order_number,total_amount").single();
+  const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+  payload.order_number=orderNumber;
+  const total=orderItems.reduce((sum,p)=>sum+p.price*p.quantity,0);
+  const {error}=await db.from("orders").insert(payload);
   if(error)throw error;
   if(!new URLSearchParams(location.search).get("product"))localStorage.removeItem("mivqo_cart");
   document.getElementById("checkoutLayout").hidden=true;
   document.getElementById("successBox").hidden=false;
   document.getElementById("successBox").className="success";
-  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your Order ID: <b>'+esc(data.order_number)+'</b></p><p>Order total: <b>'+money(data.total_amount)+'</b></p><p class="muted">Please save your Order ID. MIVQO will confirm your order and payment details. No WhatsApp message is required.</p><a href="index.html">Continue shopping</a>';
-  if(typeof fbq==="function")fbq("track","Lead",{content_name:"MIVQO order",value:Number(data.total_amount),currency:"INR"});
+  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your Order ID: <b>'+esc(orderNumber)+'</b></p><p>Order total: <b>'+money(total)+'</b></p><p class="muted">Please save your Order ID. MIVQO will confirm your order and payment details. No WhatsApp message is required.</p><a href="index.html">Continue shopping</a>';
+  if(typeof fbq==="function")fbq("track","Lead",{content_name:"MIVQO order",value:total,currency:"INR"});
  }catch(ex){err.textContent=ex.message||"Unable to place order. Please try again.";btn.disabled=false;btn.textContent="Place Order"}
 });
 load().catch(e=>{document.getElementById("items").textContent=e.message;document.getElementById("placeOrder").disabled=true});
