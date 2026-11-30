@@ -283,11 +283,13 @@ async function loadAdminProducts() {
 // IMAGE UPLOAD
 async function uploadImage(file) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const filePath = `${Date.now()}-${safeName}`;
+    const filePath = `${Date.now()}-${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await supabaseClient.storage
         .from("product-images")
         .upload(filePath, file, {
+            cacheControl: "3600",
+            contentType: file.type,
             upsert: false
         });
 
@@ -300,23 +302,88 @@ async function uploadImage(file) {
     return data.publicUrl;
 }
 
+let editingImageUrls = [];
+
+function renderImagePreviews(urls) {
+    const preview = $("imagePreview");
+    preview.innerHTML = "";
+
+    (urls || []).forEach((url, index) => {
+        const item = document.createElement("div");
+        item.className = "image-preview-item";
+
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = `Product image ${index + 1}`;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.title = "Remove image";
+        remove.onclick = () => {
+            editingImageUrls.splice(index, 1);
+            renderImagePreviews(editingImageUrls);
+        };
+
+        item.append(img, remove);
+        preview.appendChild(item);
+    });
+}
+
+$("productImages").addEventListener("change", () => {
+    const files = Array.from($("productImages").files || []);
+    if (files.length > 8) {
+        $("productImages").value = "";
+        showStatus("You can upload up to 8 images.", true);
+        return;
+    }
+
+    const urls = files.map(file => URL.createObjectURL(file));
+    const preview = $("imagePreview");
+    preview.innerHTML = "";
+    urls.forEach((url, index) => {
+        const item = document.createElement("div");
+        item.className = "image-preview-item";
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = `Selected image ${index + 1}`;
+        item.appendChild(img);
+        preview.appendChild(item);
+    });
+    $("imageNote").textContent = files.length
+        ? `${files.length} image(s) selected. New images will replace the current gallery.`
+        : "Choose multiple images from your device.";
+});
+
 // ADD / UPDATE PRODUCT
 $("productForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const saveButton = $("saveBtn");
     saveButton.disabled = true;
-
     showStatus("Saving product...");
 
     try {
         const id = $("productId").value;
-        const file = $("productImage").files[0];
+        const files = Array.from($("productImages").files || []);
 
-        let imageUrl = $("imageNote").dataset.currentImage || "";
+        if (files.length > 8) {
+            throw new Error("You can upload up to 8 images.");
+        }
 
-        if (file) {
-            imageUrl = await uploadImage(file);
+        let imageUrls = [...editingImageUrls];
+
+        if (files.length) {
+            imageUrls = [];
+            for (const file of files) {
+                if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                    throw new Error("Only JPG, PNG and WEBP images are supported.");
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    throw new Error("Each image must be 5 MB or smaller.");
+                }
+                imageUrls.push(await uploadImage(file));
+            }
         }
 
         const product = {
@@ -326,44 +393,30 @@ $("productForm").addEventListener("submit", async event => {
             description: $("productDescription").value.trim(),
             product_type: $("productType").value,
             affiliate_url: $("affiliateLink").value.trim() || null,
-            image_url: imageUrl || null,
+            image_url: imageUrls[0] || null,
+            image_urls: imageUrls,
             is_active: true,
-
             seo_title: $("seoTitle").value.trim() || null,
             seo_description: $("seoDescription").value.trim() || null,
             seo_keywords: $("seoKeywords").value.trim() || null,
             image_alt: $("imageAlt").value.trim() || null
         };
 
-        if (!product.category) {
-            throw new Error("Please select a category.");
-        }
-
-        if (product.product_type === "affiliate" &&
-            !product.affiliate_url) {
+        if (!product.category) throw new Error("Please select a category.");
+        if (product.product_type === "affiliate" && !product.affiliate_url) {
             throw new Error("Please enter the affiliate link.");
         }
 
         let result;
-
         if (id) {
-            result = await supabaseClient
-                .from("products")
-                .update(product)
-                .eq("id", id);
+            result = await supabaseClient.from("products").update(product).eq("id", id);
         } else {
-            result = await supabaseClient
-                .from("products")
-                .insert(product);
+            result = await supabaseClient.from("products").insert(product);
         }
 
         if (result.error) throw result.error;
 
-        showStatus(id
-            ? "Product updated successfully!"
-            : "Product added successfully!"
-        );
-
+        showStatus(id ? "Product updated successfully!" : "Product added successfully!");
         resetForm();
         await loadAdminProducts();
 
@@ -389,17 +442,19 @@ function editProduct(product) {
     $("seoKeywords").value = product.seo_keywords || "";
     $("imageAlt").value = product.image_alt || "";
 
-    $("productImage").value = "";
-    $("imageNote").dataset.currentImage = product.image_url || "";
+    $("productImages").value = "";
+    editingImageUrls = Array.isArray(product.image_urls) && product.image_urls.length
+        ? [...product.image_urls]
+        : (product.image_url ? [product.image_url] : []);
+    renderImagePreviews(editingImageUrls);
 
-    $("imageNote").textContent = product.image_url
-        ? "Current image will be kept unless a new image is selected."
-        : "No current image.";
+    $("imageNote").textContent = editingImageUrls.length
+        ? `${editingImageUrls.length} current image(s). Select new files to replace the gallery, or remove individual images above.`
+        : "No current images.";
 
     $("formTitle").textContent = "Edit Product";
     $("saveBtn").textContent = "Update Product";
     $("cancelEditBtn").style.display = "inline-block";
-
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -407,9 +462,9 @@ function editProduct(product) {
 function resetForm() {
     $("productForm").reset();
     $("productId").value = "";
-    $("imageNote").dataset.currentImage = "";
-    $("imageNote").textContent = "Choose an image from your device.";
-
+    editingImageUrls = [];
+    $("imagePreview").innerHTML = "";
+    $("imageNote").textContent = "Choose multiple images from your device.";
     $("formTitle").textContent = "Add New Product";
     $("saveBtn").textContent = "Add Product";
     $("cancelEditBtn").style.display = "none";
