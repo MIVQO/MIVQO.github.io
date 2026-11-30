@@ -469,3 +469,38 @@ footer a:hover {
     }
 
 }
+
+/* SHOPPING CART */
+.cart-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #16834a;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.cart-link span {
+    min-width: 21px;
+    height: 21px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #16834a;
+    color: #fff;
+    font-size: 11px;
+}
+.add-cart-btn {
+    margin-top: 8px;
+    background: #fff !important;
+    color: #16834a !important;
+    border: 1px solid #16834a !important;
+}
+.add-cart-btn:hover { background: #effaf2 !important; }
+@media(max-width:768px) {
+    .navbar { gap: 10px; }
+    .cart-link { margin-left: auto; font-size: 13px; }
+    .menu-btn { flex: 0 0 auto; }
+}
