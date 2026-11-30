@@ -785,3 +785,12 @@ footer { padding:50px 20px 35px; }
 .about-side{padding:28px;min-height:220px}
 .about-brand-logo{display:block;width:min(190px,75%);height:150px;object-fit:contain;border-radius:0}
 @media(max-width:768px){.about-side{min-height:170px}.about-brand-logo{height:125px}}
+
+/* Simple editorial panel in place of the bottom logo */
+.about-side{min-height:220px;padding:28px 34px;align-items:flex-start;justify-content:center;border:1px solid #dbe8dc;border-radius:10px;background:linear-gradient(135deg,#edf6ed,#dcefe0)}
+.about-side-kicker{font-size:9px;font-weight:800;letter-spacing:2px;color:#64846a;margin-bottom:14px}
+.about-side strong{font-size:clamp(27px,3.5vw,40px);line-height:1.02;letter-spacing:-1.5px;color:#173b26}
+.about-side strong em{font-style:normal;color:#16834a}
+.about-side-caption{font-size:8px;letter-spacing:1.6px;font-weight:800;color:#6c8c72;margin-top:15px}
+.about-brand-logo{display:none}
+@media(max-width:768px){.about-side{min-height:175px;padding:24px 27px}.about-side strong{font-size:32px}}
