@@ -21,68 +21,119 @@ function showCategoryStatus(message, isError = false) {
 }
 
 // DASHBOARD
+let dashboardLoading = false;
+let authCheckRunning = false;
+
 async function showDashboard() {
+    if (dashboardLoading) return;
+    dashboardLoading = true;
+
     $("loginSection").style.display = "none";
     $("dashboard").style.display = "block";
 
-    await loadCategories();
-    await loadAdminProducts();
-    await loadVisitorAnalytics();
+    try {
+        await loadCategories();
+        await loadAdminProducts();
+        await loadVisitorAnalytics();
+    } finally {
+        dashboardLoading = false;
+    }
 }
 
-function showLogin() {
+function showLogin(message = "") {
     $("loginSection").style.display = "block";
     $("dashboard").style.display = "none";
+    if (message) {
+        let note = $("authStatus");
+        if (!note) {
+            note = document.createElement("p");
+            note.id = "authStatus";
+            note.style.color = "#c0392b";
+            $("loginForm").appendChild(note);
+        }
+        note.textContent = message;
+    }
 }
 
-// VERIFY ADMIN
+// VERIFY ADMIN / RESTORE SAVED SESSION
 async function verifyAdmin() {
-    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (authCheckRunning) return;
+    authCheckRunning = true;
 
-    if (!user) {
-        showLogin();
-        return;
+    try {
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = sessionData?.session?.user;
+        if (!user) {
+            showLogin();
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("admins")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+        if (error) throw new Error("Admin permission check failed: " + error.message);
+
+        if (!data) {
+            await supabaseClient.auth.signOut();
+            showLogin("This account is not authorized as an admin.");
+            return;
+        }
+
+        await showDashboard();
+    } catch (error) {
+        console.error("MIVQO admin session check failed:", error);
+        showLogin("Could not restore admin session: " + (error.message || "Please sign in again."));
+    } finally {
+        authCheckRunning = false;
     }
-
-    const { data, error } = await supabaseClient
-        .from("admins")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-    if (error || !data) {
-        await supabaseClient.auth.signOut();
-        showLogin();
-        alert("This account is not authorized as an admin.");
-        return;
-    }
-
-    await showDashboard();
 }
 
 // LOGIN
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
 
-    const email = $("adminEmail").value.trim();
-    const password = $("adminPassword").value;
+    const button = $("loginForm").querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = "Signing in...";
 
-    const { error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-    });
+    try {
+        const email = $("adminEmail").value.trim();
+        const password = $("adminPassword").value;
 
-    if (error) {
-        alert("Login failed: " + error.message);
-        return;
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) throw error;
+        if (!data?.session || !data?.user) {
+            throw new Error("Login did not create a session. Please try again.");
+        }
+
+        await verifyAdmin();
+    } catch (error) {
+        console.error("MIVQO admin login failed:", error);
+        showLogin("Login failed: " + (error.message || "Please try again."));
+    } finally {
+        button.disabled = false;
+        button.textContent = "Login";
     }
-
-    await verifyAdmin();
 });
 
 // LOGOUT
 $("logoutBtn").addEventListener("click", async () => {
-    await supabaseClient.auth.signOut();
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+        alert("Logout failed: " + error.message);
+        return;
+    }
     showLogin();
 });
 
@@ -830,11 +881,13 @@ $("allVisitorsBtn").addEventListener("click", async () => {
 });
 
 // AUTH STATE
-supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT" || !session) {
+supabaseClient.auth.onAuthStateChange((event) => {
+    // Do not perform Supabase requests inside this callback.
+    // The explicit verifier below restores a saved session on page load.
+    if (event === "SIGNED_OUT") {
         showLogin();
     }
 });
 
-// CHECK LOGIN
+// RESTORE SESSION WHEN THE PAGE OPENS
 verifyAdmin();
