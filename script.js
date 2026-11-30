@@ -86,7 +86,7 @@ async function loadProducts() {
     try {
         const { data, error } = await supabaseClient
             .from("products")
-            .select("*")
+            .select("id,name,price,image_url,description,product_type,affiliate_url,category,seo_title,seo_description,seo_keywords,image_alt")
             .eq("is_active", true)
             .order("created_at", { ascending: false });
 
@@ -108,8 +108,9 @@ async function loadProducts() {
             imageAlt: item.image_alt || item.name
         }));
 
-        await loadCategories();
+        // Show products immediately; categories can finish loading independently.
         renderProducts(getFilteredProducts());
+        loadCategories();
 
     } catch (error) {
         console.error("Product Loading Error:", error);
@@ -207,14 +208,17 @@ function renderProducts(list) {
         return;
     }
 
-    list.forEach(product => {
+    list.forEach((product, index) => {
         const card = document.createElement("div");
         card.className = "product-card";
         card.id = "product-" + product.id;
 
         const img = document.createElement("img");
-        img.src = product.image;
         img.alt = product.imageAlt || product.name || "MIVQO Product";
+        img.decoding = "async";
+        img.loading = index < 2 ? "eager" : "lazy";
+        if (index === 0) img.fetchPriority = "high";
+        img.src = product.image;
 
         img.onerror = () => {
             img.src = "https://placehold.co/600x450/f1f8f2/16834a?text=MIVQO";
