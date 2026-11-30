@@ -28,7 +28,7 @@ jobs:
           import urllib.request
           import xml.etree.ElementTree as ET
 
-          base = "https://mivqo.github.io/mivqo/"
+          base = "https://mivqo.github.io/"
           api = os.environ["SUPABASE_URL"].rstrip("/")
           key = os.environ["SUPABASE_KEY"]
 
