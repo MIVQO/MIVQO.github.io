@@ -120,6 +120,19 @@
       font-size: 15px;
     }
 
+
+    .add-cart.in-cart{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      width:100%;max-width:220px;min-height:48px;margin:20px 0 0 8px;padding:5px 8px;
+      border:1px solid #dce9df;background:#f7fbf7;color:#087443;border-radius:28px;
+      font-size:20px;
+    }
+    .add-cart.in-cart span{display:grid;place-items:center;min-width:34px;height:34px}
+    .add-cart.in-cart .product-qty-minus,.add-cart.in-cart .product-qty-plus{
+      border-radius:50%;background:#087443;color:#fff;font-weight:700
+    }
+    .add-cart.in-cart .product-qty-value{font-size:15px;font-weight:800}
+
     .cart-top {
       float: right;
       color: #16834a;
@@ -438,22 +451,43 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
     }
 
-    function addProductToCart(product, requestedQuantity = 1) {
+    function getCurrentCartQuantity(productId) {
+      const item = readCart().find(entry => String(entry.id) === String(productId));
+      return item ? Number(item.quantity || 0) : 0;
+    }
+
+    function changeProductCartQuantity(product, delta) {
       if (!product || product.product_type !== "own") return;
-      const quantityToAdd = Math.max(1, Math.min(99, Math.floor(Number(requestedQuantity) || 1)));
       const cart = readCart();
       const found = cart.find(item => String(item.id) === String(product.id));
-      if (found) found.quantity = Math.min(99, Number(found.quantity || 1) + quantityToAdd);
-      else cart.push({
-        id: product.id,
-        name: product.name,
-        price: Number(product.price),
-        image: product.image_url || "",
-        quantity: quantityToAdd
-      });
-      localStorage.setItem("mivqo_cart", JSON.stringify(cart));
+      if (!found && delta > 0) {
+        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image_url || "",quantity:1});
+      } else if (found) {
+        found.quantity = Math.max(0,Math.min(99,Number(found.quantity || 0)+delta));
+        if (found.quantity === 0) cart.splice(cart.indexOf(found),1);
+      }
+      localStorage.setItem("mivqo_cart",JSON.stringify(cart));
       refreshCartCount();
-      alert(quantityToAdd + " item(s) added to your cart!");
+      renderProductCartControl();
+    }
+
+    function renderProductCartControl() {
+      const button = document.getElementById("addCartButton");
+      if (!button || !currentProduct) return;
+      const quantity = getCurrentCartQuantity(currentProduct.id);
+      button.classList.toggle("in-cart", quantity > 0);
+      if (quantity < 1) {
+        button.textContent = "Add to Cart";
+        button.onclick = () => changeProductCartQuantity(currentProduct,1);
+        return;
+      }
+      button.innerHTML = '<span class="product-qty-minus" aria-hidden="true">−</span><span class="product-qty-value">'+quantity+'</span><span class="product-qty-plus" aria-hidden="true">+</span>';
+      button.onclick = event => {
+        const rect = button.getBoundingClientRect();
+        const delta = event.clientX < rect.left + rect.width/2 ? -1 : 1;
+        changeProductCartQuantity(currentProduct,delta);
+      };
+      button.setAttribute("aria-label","Quantity "+quantity+". Click left to decrease or right to increase.");
     }
 
     refreshCartCount();
@@ -638,16 +672,7 @@ if (typeof fbq === "function") {
         const affiliateDisclosure = document.getElementById("affiliateDisclosure");
         affiliateDisclosure.hidden = product.product_type !== "affiliate";
         addCartButton.hidden = product.product_type !== "own";
-        addCartButton.onclick = () => {
-          const entered = window.prompt("How many units would you like to add?", "1");
-          if (entered === null) return;
-          const quantity = Number(entered.trim());
-          if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-            alert("Please enter a whole number between 1 and 99.");
-            return;
-          }
-          addProductToCart(product, quantity);
-        };
+        renderProductCartControl();
 
         if (
           product.product_type === "affiliate" &&
