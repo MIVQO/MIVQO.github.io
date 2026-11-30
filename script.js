@@ -445,47 +445,85 @@ function getCartProductQuantity(productId) {
     return item ? Number(item.quantity || 0) : 0;
 }
 
+const pendingCardQuantities = {};
+
 function renderCardCartControl(container, product) {
-    const quantity = getCartProductQuantity(product.id);
+    const inCart = getCartProductQuantity(product.id);
+    const pending = pendingCardQuantities[String(product.id)];
+
     container.innerHTML = "";
-    if (quantity < 1) {
+    if (!pending && inCart < 1) {
         const add = document.createElement("button");
         add.type = "button";
         add.className = "add-cart-btn";
         add.textContent = "Add to Cart";
-        add.onclick = () => changeCartQuantity(product, 1);
+        add.onclick = () => {
+            pendingCardQuantities[String(product.id)] = 1;
+            renderCardCartControl(container, product);
+        };
         container.appendChild(add);
         return;
     }
+
+    const quantity = pending ? pending.quantity : inCart;
     const minus = document.createElement("button");
     minus.type = "button";
     minus.className = "qty-step-btn";
     minus.textContent = "−";
     minus.setAttribute("aria-label", "Decrease quantity");
-    minus.onclick = () => changeCartQuantity(product, -1);
+    minus.disabled = quantity <= 1;
+    minus.onclick = () => {
+        pendingCardQuantities[String(product.id)] = {quantity: Math.max(1, quantity - 1)};
+        renderCardCartControl(container, product);
+    };
+
     const value = document.createElement("span");
     value.className = "qty-step-value";
     value.textContent = quantity;
+
     const plus = document.createElement("button");
     plus.type = "button";
     plus.className = "qty-step-btn";
     plus.textContent = "+";
     plus.setAttribute("aria-label", "Increase quantity");
-    plus.onclick = () => changeCartQuantity(product, 1);
-    container.append(minus, value, plus);
+    plus.disabled = quantity >= 99;
+    plus.onclick = () => {
+        pendingCardQuantities[String(product.id)] = {quantity: Math.min(99, quantity + 1)};
+        renderCardCartControl(container, product);
+    };
+
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "confirm-cart-btn";
+    confirm.textContent = inCart > 0 ? "Update Cart" : "ADD";
+    confirm.onclick = () => {
+        const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
+        setCartProductQuantity(product, chosen);
+        delete pendingCardQuantities[String(product.id)];
+        document.querySelectorAll(".cart-quantity-control").forEach(control => {
+            if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
+        });
+    };
+    container.append(minus, value, plus, confirm);
+}
+
+function setCartProductQuantity(product, quantity) {
+    if (!product || product.type !== "own") return;
+    const cart = getMivqoCart();
+    const index = cart.findIndex(entry => String(entry.id) === String(product.id));
+    if (quantity < 1) {
+        if (index >= 0) cart.splice(index, 1);
+    } else if (index >= 0) {
+        cart[index].quantity = Math.min(99, quantity);
+    } else {
+        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:Math.min(99, quantity)});
+    }
+    saveMivqoCart(cart);
 }
 
 function changeCartQuantity(product, delta) {
-    if (!product || product.type !== "own") return;
-    const cart = getMivqoCart();
-    const item = cart.find(entry => String(entry.id) === String(product.id));
-    if (!item && delta > 0) {
-        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:1});
-    } else if (item) {
-        item.quantity = Math.max(0, Math.min(99, Number(item.quantity || 0) + delta));
-        if (item.quantity === 0) cart.splice(cart.indexOf(item), 1);
-    }
-    saveMivqoCart(cart);
+    const current = getCartProductQuantity(product.id);
+    setCartProductQuantity(product, current + delta);
     document.querySelectorAll(".cart-quantity-control").forEach(control => {
         if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
     });
