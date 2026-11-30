@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16834a">
+<title>Your Cart | MIVQO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f8fa;color:#202820}
+header{background:#fff;padding:18px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
+.logo{font-size:25px;font-weight:800;letter-spacing:2px;color:#16834a;text-decoration:none}
+header a:last-child{color:#16834a;text-decoration:none;font-weight:700}
+main{max-width:900px;margin:35px auto;padding:0 18px}
+h1{font-size:28px;margin-bottom:22px}
+.cart-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start}
+.panel{background:#fff;border:1px solid #e9eee9;border-radius:13px;padding:20px}
+.cart-item{display:grid;grid-template-columns:82px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #eee}
+.cart-item:last-child{border-bottom:0}
+.cart-item img{width:82px;height:82px;object-fit:contain;background:#f7f9f7;border-radius:8px}
+.item-name{font-weight:700;margin-bottom:7px}.item-price{color:#16834a;font-weight:700}
+.qty{display:flex;align-items:center;gap:9px;margin-top:9px}
+.qty button,.remove{border:1px solid #dce8df;background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+.remove{color:#b42318;border:0}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;padding:14px 0}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid #dce3dc;border-radius:7px;font:inherit}
+textarea{min-height:75px;resize:vertical}
+.submit{width:100%;padding:14px;border:0;border-radius:8px;background:#16834a;color:#fff;font-weight:700;font-size:15px;cursor:pointer;margin-top:16px}
+.note{font-size:12px;color:#778078;line-height:1.5;margin-top:12px}
+.empty{text-align:center;padding:35px 15px;color:#667067}.empty a{display:inline-block;margin-top:15px;color:#16834a;font-weight:700}
+@media(max-width:700px){.cart-layout{grid-template-columns:1fr}header{padding:16px 5%}.cart-item{grid-template-columns:65px 1fr auto;gap:10px}.cart-item img{width:65px;height:65px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="index.html">MIVQO</a><a href="index.html">← Continue Shopping</a></header>
+<main>
+<h1>Shopping Cart</h1>
+<div id="emptyCart" class="panel empty" hidden>Your cart is empty.<br><a href="index.html#products">Explore products</a></div>
+<div id="cartContent" class="cart-layout" hidden>
+<section class="panel"><div id="cartItems"></div></section>
+<section class="panel">
+<h2>Order Summary</h2>
+<div class="total"><span>Total</span><span id="cartTotal">₹0</span></div>
+<form id="cartOrderForm">
+<label for="buyerName">Full Name *</label><input id="buyerName" autocomplete="name" required>
+<label for="buyerPhone">Mobile Number *</label><input id="buyerPhone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
+<label for="buyerAddress">Delivery Address *</label><textarea id="buyerAddress" autocomplete="street-address" required></textarea>
+<label for="buyerPincode">PIN Code *</label><input id="buyerPincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+<button class="submit" type="submit">Order via WhatsApp</button>
+</form>
+<p class="note">Your order request will open in WhatsApp. MIVQO will confirm availability, delivery charges and payment details before finalising your order.</p>
+</section>
+</div>
+</main>
+<script>
+const WHATSAPP_NUMBER="919496714212";
+function getCart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
+function saveCart(cart){localStorage.setItem("mivqo_cart",JSON.stringify(cart));renderCart()}
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
+function renderCart(){
+ const cart=getCart().filter(p=>Number(p.quantity)>0);
+ const empty=document.getElementById("emptyCart"),content=document.getElementById("cartContent");
+ empty.hidden=cart.length>0;content.hidden=cart.length===0;
+ const list=document.getElementById("cartItems");list.innerHTML="";
+ let total=0;
+ cart.forEach((p,i)=>{
+  const price=Number(p.price)||0,qty=Number(p.quantity)||1;total+=price*qty;
+  const row=document.createElement("div");row.className="cart-item";
+  const img=document.createElement("img");img.src=p.image||"https://placehold.co/120x120?text=MIVQO";img.alt=p.name||"Product";
+  const info=document.createElement("div");
+  const name=document.createElement("div");name.className="item-name";name.textContent=p.name||"Product";
+  const cost=document.createElement("div");cost.className="item-price";cost.textContent=money(price);
+  const qtyBox=document.createElement("div");qtyBox.className="qty";
+  const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Decrease quantity");
+  const number=document.createElement("span");number.textContent=qty;
+  const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Increase quantity");
+  minus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id));if(x){x.quantity--;if(x.quantity<=0)c.splice(c.indexOf(x),1)}saveCart(c)};
+  plus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id));if(x)x.quantity=Math.min(99,x.quantity+1);saveCart(c)};
+  qtyBox.append(minus,number,plus);info.append(name,cost,qtyBox);
+  const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.textContent="Remove";remove.onclick=()=>saveCart(getCart().filter(v=>String(v.id)!==String(p.id)));
+  row.append(img,info,remove);list.appendChild(row);
+ });
+ document.getElementById("cartTotal").textContent=money(total);
+}
+document.getElementById("cartOrderForm").addEventListener("submit",e=>{
+ e.preventDefault();const cart=getCart();if(!cart.length)return;
+ const phone=document.getElementById("buyerPhone").value.trim(),pin=document.getElementById("buyerPincode").value.trim();
+ if(!/^[6-9][0-9]{9}$/.test(phone)){alert("Enter a valid 10-digit mobile number.");return}
+ if(!/^[0-9]{6}$/.test(pin)){alert("Enter a valid 6-digit PIN code.");return}
+ const name=document.getElementById("buyerName").value.trim(),address=document.getElementById("buyerAddress").value.trim();
+ const total=cart.reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.quantity)||1),0);
+ const lines=cart.map(p=>"- "+p.name+" | Qty: "+p.quantity+" | Unit: "+money(p.price)+" | Subtotal: "+money(Number(p.price)*Number(p.quantity)));
+ const msg="*MIVQO - CART ORDER REQUEST*\n\n"+lines.join("\n")+"\n\n*Total: "+money(total)+"*\n\n*Customer Details*\nName: "+name+"\nMobile: "+phone+"\nAddress: "+address+"\nPIN Code: "+pin+"\n\nPlease confirm product availability, delivery charges and payment details.";
+ window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
+});
+renderCart();
+</script>
+</body>
+</html>
