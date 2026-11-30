@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#1b2a20;font-family:Inter,Arial,sans-serif}header{background:#fff;border-bottom:1px solid #e5ece6;padding:17px max(5%,calc((100% - 1080px)/2));display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;letter-spacing:2px;color:#16834a;text-decoration:none;font-size:24px}header a:last-child{color:#16834a;text-decoration:none;font-weight:700}main{max-width:1080px;margin:36px auto;padding:0 18px}h1{margin:0 0 8px}.muted{color:#718075;font-size:14px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;margin-top:24px}.panel{background:#fff;border:1px solid #e6ece7;border-radius:16px;padding:24px;box-shadow:0 8px 28px #173d2110}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid #dce5dd;border-radius:8px;font:inherit;background:#fff}.field textarea{min-height:80px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #edf1ed}.item img{width:64px;height:64px;object-fit:contain;background:#f6f8f6;border-radius:8px}.item-info{flex:1}.item-title{font-weight:700}.item-sub{font-size:13px;color:#758078;margin-top:5px}.total{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding-top:18px}.pay-option{display:flex;gap:10px;align-items:flex-start;padding:13px;border:1px solid #e2e9e3;border-radius:9px;margin:9px 0}.pay-option input{margin-top:4px}.submit{width:100%;border:0;border-radius:9px;background:#16834a;color:#fff;font-weight:800;padding:15px;font-size:15px;cursor:pointer;margin-top:12px}.submit:disabled{opacity:.6;cursor:wait}.notice{font-size:12px;line-height:1.6;color:#758078;margin-top:12px}.success{background:#eff8f0;border:1px solid #cde8d2;padding:22px;border-radius:12px}.success strong{color:#16834a;font-size:22px}.error{color:#b42318;font-size:13px;margin-top:10px}@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:18px}main{margin:24px auto}.two{grid-template-columns:1fr}}
 </style></head><body>
 <header><a class="logo" href="index.html">MIVQO</a><a href="index.html">Continue Shopping</a></header>
-<main><h1>Complete your order</h1><p class="muted">Add your delivery details and choose a payment method.</p>
+<main><h1>Complete your order</h1><p class="muted">Add your delivery details. Payment method: Cash on Delivery.</p>
 <div id="successBox" hidden></div><div class="layout" id="checkoutLayout">
 <section class="panel"><h2>Delivery details</h2><form id="orderForm">
 <div class="field"><label for="name">Full name *</label><input id="name" autocomplete="name" required maxlength="100"></div>
@@ -14,13 +14,6 @@
 <div class="two"><div class="field"><label for="state">State *</label><input id="state" value="Kerala" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div></div>
 <h2>Payment method</h2>
 <label class="pay-option"><input type="radio" name="payment" value="cod" checked><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>
-<label class="pay-option"><input type="radio" name="payment" value="upi"><span><b>UPI / Google Pay</b><br><small class="muted">Pay using the UPI ID below. Your order will remain payment pending until MIVQO verifies it.</small></span></label>
-<div id="upiDetails" hidden style="border:1px solid #cfe6d4;background:#f2faf3;border-radius:10px;padding:15px;margin:12px 0">
- <div style="font-size:12px;color:#627368;font-weight:700;margin-bottom:6px">MIVQO UPI ID</div>
- <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="upiId" style="font-size:18px;letter-spacing:.2px">sr8135162@oksbi</strong><button type="button" id="copyUpi" style="border:1px solid #16834a;color:#16834a;background:#fff;border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer">Copy UPI ID</button></div>
- <p class="notice" style="margin-bottom:0">Pay the exact order amount to this UPI ID. Keep your UPI transaction reference/receipt. The order will be confirmed after payment verification by MIVQO.</p>
- <div id="copyMessage" class="muted" aria-live="polite"></div>
-</div>
 <button class="submit" id="placeOrder" type="submit">Place Order</button><div id="error" class="error" role="alert"></div>
 <p class="notice">By placing this order, you confirm that the delivery details are correct. Delivery charges, if any, will be confirmed by MIVQO before dispatch.</p>
 </form></section>
@@ -44,15 +37,6 @@ async function load(){
  let total=0;document.getElementById("items").innerHTML=orderItems.map(p=>{total+=p.price*p.quantity;return '<div class="item"><img src="'+esc(p.image)+'" alt=""><div class="item-info"><div class="item-title">'+esc(p.name)+'</div><div class="item-sub">'+money(p.price)+' × '+p.quantity+'</div></div><b>'+money(p.price*p.quantity)+'</b></div>'}).join("");
  document.getElementById("subtotal").textContent=money(total);
 }
-const upiDetails=document.getElementById("upiDetails");
-document.querySelectorAll('input[name="payment"]').forEach(r=>r.addEventListener("change",()=>{
- upiDetails.hidden=document.querySelector('input[name="payment"]:checked').value!=="upi";
-}));
-document.getElementById("copyUpi").addEventListener("click",async()=>{
- const id=document.getElementById("upiId").textContent;
- try{await navigator.clipboard.writeText(id);document.getElementById("copyMessage").textContent="UPI ID copied."}
- catch(e){document.getElementById("copyMessage").textContent="Please copy the UPI ID manually."}
-});
 document.getElementById("orderForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("placeOrder"),err=document.getElementById("error");err.textContent="";
  const phone=document.getElementById("phone").value.trim(),pin=document.getElementById("pin").value.trim();
@@ -61,7 +45,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!orderItems.length){err.textContent="No valid products found in this order.";return}
  btn.disabled=true;btn.textContent="Placing order…";
  const value=id=>document.getElementById(id).value.trim();
- const payload={customer_name:value("name"),customer_phone:phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:document.querySelector('input[name="payment"]:checked').value,items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
+ const payload={customer_name:value("name"),customer_phone:phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
  try{
   const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
   payload.order_number=orderNumber;
@@ -72,7 +56,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
   document.getElementById("checkoutLayout").hidden=true;
   document.getElementById("successBox").hidden=false;
   document.getElementById("successBox").className="success";
-  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your Order ID: <b>'+esc(orderNumber)+'</b></p><p>Order total: <b>'+money(total)+'</b></p><p class="muted">Please save your Order ID. MIVQO will confirm your order and payment details. No WhatsApp message is required.</p><a href="index.html">Continue shopping</a>';
+  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your Order ID: <b>'+esc(orderNumber)+'</b></p><p>Order total: <b>'+money(total)+'</b></p><p class="muted">Please save your Order ID. Pay in cash when your order is delivered.</p><a href="index.html">Continue shopping</a>';
   if(typeof fbq==="function")fbq("track","Lead",{content_name:"MIVQO order",value:total,currency:"INR"});
  }catch(ex){err.textContent=ex.message||"Unable to place order. Please try again.";btn.disabled=false;btn.textContent="Place Order"}
 });
