@@ -452,20 +452,22 @@ function renderCardCartControl(container, product) {
     const pending = pendingCardQuantities[String(product.id)];
 
     container.innerHTML = "";
-    if (!pending && inCart < 1) {
+
+    // After confirming, always return to the original Add to Cart button.
+    if (!pending) {
         const add = document.createElement("button");
         add.type = "button";
         add.className = "add-cart-btn";
         add.textContent = "Add to Cart";
         add.onclick = () => {
-            pendingCardQuantities[String(product.id)] = {quantity: 1};
+            pendingCardQuantities[String(product.id)] = {quantity: inCart > 0 ? inCart : 1};
             renderCardCartControl(container, product);
         };
         container.appendChild(add);
         return;
     }
 
-    const quantity = pending ? pending.quantity : inCart;
+    const quantity = pending.quantity;
     const minus = document.createElement("button");
     minus.type = "button";
     minus.className = "qty-step-btn";
@@ -495,7 +497,7 @@ function renderCardCartControl(container, product) {
     const confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "confirm-cart-btn";
-    confirm.textContent = inCart > 0 ? "Update Cart" : "ADD";
+    confirm.textContent = "ADD";
     confirm.onclick = () => {
         const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
         setCartProductQuantity(product, chosen);
