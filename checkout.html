@@ -26,6 +26,10 @@ let orderItems=[];
 function cart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){location.replace("login.html?next="+encodeURIComponent(location.pathname+location.search));return}
+ const {data:profile}=await db.from("customer_profiles").select("*").eq("user_id",user.id).maybeSingle();
+ if(profile){document.getElementById("name").value=profile.full_name||user.user_metadata?.full_name||"";document.getElementById("phone").value=(user.phone||"").replace(/^\\+91/,"");document.getElementById("address").value=profile.address_line||"";document.getElementById("street").value=profile.street||"";document.getElementById("city").value=profile.city||"";document.getElementById("district").value=profile.district||"";document.getElementById("state").value=profile.state||"Kerala";document.getElementById("pin").value=profile.pincode||""}
  const params=new URLSearchParams(location.search),one=params.get("product");
  let raw=one?[{id:one,quantity:1}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
@@ -45,11 +49,14 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!orderItems.length){err.textContent="No valid products found in this order.";return}
  btn.disabled=true;btn.textContent="Placing order…";
  const value=id=>document.getElementById(id).value.trim();
- const payload={customer_name:value("name"),customer_phone:phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
+ const {data:{user}}=await db.auth.getUser();if(!user){location.href="login.html?next="+encodeURIComponent(location.pathname+location.search);return}
+ const payload={user_id:user.id,customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
  try{
   const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
   payload.order_number=orderNumber;
   const total=orderItems.reduce((sum,p)=>sum+p.price*p.quantity,0);
+  const profileRow={user_id:user.id,full_name:value("name"),phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,updated_at:new Date().toISOString()};
+  const {error:profileError}=await db.from("customer_profiles").upsert(profileRow);if(profileError)throw profileError;
   const {error}=await db.from("orders").insert(payload);
   if(error)throw error;
   if(!new URLSearchParams(location.search).get("product"))localStorage.removeItem("mivqo_cart");
