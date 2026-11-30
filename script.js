@@ -458,7 +458,7 @@ function renderCardCartControl(container, product) {
         add.className = "add-cart-btn";
         add.textContent = "Add to Cart";
         add.onclick = () => {
-            pendingCardQuantities[String(product.id)] = 1;
+            pendingCardQuantities[String(product.id)] = {quantity: 1};
             renderCardCartControl(container, product);
         };
         container.appendChild(add);
