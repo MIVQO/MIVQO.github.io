@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16834a"><title>Checkout | MIVQO</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#1b2a20;font-family:Inter,Arial,sans-serif}header{background:#fff;border-bottom:1px solid #e5ece6;padding:17px max(5%,calc((100% - 1080px)/2));display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;letter-spacing:2px;color:#16834a;text-decoration:none;font-size:24px}header a:last-child{color:#16834a;text-decoration:none;font-weight:700}main{max-width:1080px;margin:36px auto;padding:0 18px}h1{margin:0 0 8px}.muted{color:#718075;font-size:14px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;margin-top:24px}.panel{background:#fff;border:1px solid #e6ece7;border-radius:16px;padding:24px;box-shadow:0 8px 28px #173d2110}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid #dce5dd;border-radius:8px;font:inherit;background:#fff}.field textarea{min-height:80px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #edf1ed}.item img{width:64px;height:64px;object-fit:contain;background:#f6f8f6;border-radius:8px}.item-info{flex:1}.item-title{font-weight:700}.item-sub{font-size:13px;color:#758078;margin-top:5px}.total{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding-top:18px}.pay-option{display:flex;gap:10px;align-items:flex-start;padding:13px;border:1px solid #e2e9e3;border-radius:9px;margin:9px 0}.pay-option input{margin-top:4px}.submit{width:100%;border:0;border-radius:9px;background:#16834a;color:#fff;font-weight:800;padding:15px;font-size:15px;cursor:pointer;margin-top:12px}.submit:disabled{opacity:.6;cursor:wait}.notice{font-size:12px;line-height:1.6;color:#758078;margin-top:12px}.success{background:#eff8f0;border:1px solid #cde8d2;padding:22px;border-radius:12px}.success strong{color:#16834a;font-size:22px}.error{color:#b42318;font-size:13px;margin-top:10px}@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:18px}main{margin:24px auto}.two{grid-template-columns:1fr}}
+</style></head><body>
+<header><a class="logo" href="index.html">MIVQO</a><a href="index.html">Continue Shopping</a></header>
+<main><h1>Complete your order</h1><p class="muted">Add your delivery details and choose a payment method.</p>
+<div id="successBox" hidden></div><div class="layout" id="checkoutLayout">
+<section class="panel"><h2>Delivery details</h2><form id="orderForm">
+<div class="field"><label for="name">Full name *</label><input id="name" autocomplete="name" required maxlength="100"></div>
+<div class="field"><label for="phone">Mobile number *</label><input id="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required></div>
+<div class="field"><label for="address">House name / number *</label><input id="address" autocomplete="address-line1" required maxlength="180"></div>
+<div class="field"><label for="street">Street / locality</label><input id="street" autocomplete="address-line2" maxlength="180"></div>
+<div class="two"><div class="field"><label for="city">City / Town *</label><input id="city" required maxlength="100"></div><div class="field"><label for="district">District *</label><input id="district" required maxlength="100"></div></div>
+<div class="two"><div class="field"><label for="state">State *</label><input id="state" value="Kerala" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div></div>
+<h2>Payment method</h2>
+<label class="pay-option"><input type="radio" name="payment" value="cod" checked><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>
+<label class="pay-option"><input type="radio" name="payment" value="upi"><span><b>UPI / Google Pay</b><br><small class="muted">Your order will be saved as payment pending. MIVQO will share payment instructions after confirmation.</small></span></label>
+<button class="submit" id="placeOrder" type="submit">Place Order</button><div id="error" class="error" role="alert"></div>
+<p class="notice">By placing this order, you confirm that the delivery details are correct. Delivery charges, if any, will be confirmed by MIVQO before dispatch.</p>
+</form></section>
+<aside class="panel"><h2>Order summary</h2><div id="items"><p class="muted">Loading products…</p></div><div class="total"><span>Subtotal</span><span id="subtotal">₹0</span></div><p class="notice">Delivery charges are not included and will be confirmed before dispatch.</p></aside>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co","sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO");
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+let orderItems=[];
+function cart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function load(){
+ const params=new URLSearchParams(location.search),one=params.get("product");
+ let raw=one?[{id:one,quantity:1}]:cart();
+ if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
+ const ids=[...new Set(raw.map(x=>String(x.id)))];
+ const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active").in("id",ids);
+ if(error)throw error;
+ orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||""}}).filter(Boolean);
+ if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
+ let total=0;document.getElementById("items").innerHTML=orderItems.map(p=>{total+=p.price*p.quantity;return '<div class="item"><img src="'+esc(p.image)+'" alt=""><div class="item-info"><div class="item-title">'+esc(p.name)+'</div><div class="item-sub">'+money(p.price)+' × '+p.quantity+'</div></div><b>'+money(p.price*p.quantity)+'</b></div>'}).join("");
+ document.getElementById("subtotal").textContent=money(total);
+}
+document.getElementById("orderForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=document.getElementById("placeOrder"),err=document.getElementById("error");err.textContent="";
+ const phone=document.getElementById("phone").value.trim(),pin=document.getElementById("pin").value.trim();
+ if(!/^[6-9][0-9]{9}$/.test(phone)){err.textContent="Enter a valid 10-digit mobile number.";return}
+ if(!/^[0-9]{6}$/.test(pin)){err.textContent="Enter a valid 6-digit PIN code.";return}
+ if(!orderItems.length){err.textContent="No valid products found in this order.";return}
+ btn.disabled=true;btn.textContent="Placing order…";
+ const value=id=>document.getElementById(id).value.trim();
+ const payload={customer_name:value("name"),customer_phone:phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:document.querySelector('input[name="payment"]:checked').value,items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
+ try{
+  const {data,error}=await db.from("orders").insert(payload).select("order_number,total_amount").single();
+  if(error)throw error;
+  if(!new URLSearchParams(location.search).get("product"))localStorage.removeItem("mivqo_cart");
+  document.getElementById("checkoutLayout").hidden=true;
+  document.getElementById("successBox").hidden=false;
+  document.getElementById("successBox").className="success";
+  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your Order ID: <b>'+esc(data.order_number)+'</b></p><p>Order total: <b>'+money(data.total_amount)+'</b></p><p class="muted">Please save your Order ID. MIVQO will confirm your order and payment details. No WhatsApp message is required.</p><a href="index.html">Continue shopping</a>';
+  if(typeof fbq==="function")fbq("track","Lead",{content_name:"MIVQO order",value:Number(data.total_amount),currency:"INR"});
+ }catch(ex){err.textContent=ex.message||"Unable to place order. Please try again.";btn.disabled=false;btn.textContent="Place Order"}
+});
+load().catch(e=>{document.getElementById("items").textContent=e.message;document.getElementById("placeOrder").disabled=true});
+</script></body></html>
