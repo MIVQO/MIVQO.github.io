@@ -314,6 +314,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 .product-footnote{margin:18px 0 0;color:#87938a;font-size:11px;line-height:1.6}#message{max-width:650px;margin:60px auto;padding:50px 24px;border-radius:18px;background:white;box-shadow:0 10px 35px #00000008}
 @media(max-width:700px){header{padding:14px 5%}main{margin:20px auto 45px;padding:0 14px}.product{grid-template-columns:1fr;gap:25px;padding:16px;border-radius:17px}.product-gallery{padding:12px}.product img{height:min(88vw,390px)}h1{font-size:27px}.price{font-size:29px}.product-perks{margin:18px 0}.buy,.add-cart{width:100%;margin:8px 0 0}}
 @media(min-width:701px){.product-gallery{position:sticky;top:100px}}
+.empty-product{text-align:center}.empty-product-icon{display:block;font-size:38px;margin-bottom:12px}.empty-product h2{margin:0 0 10px;color:#17211b;font-size:24px}.empty-product p{max-width:430px;margin:0 auto 22px;color:#68756c;line-height:1.7;font-size:14px}.browse-products{display:inline-block;padding:13px 22px;border-radius:9px;background:#16834a;color:#fff;text-decoration:none;font-weight:700;font-size:14px}.browse-products:hover{background:#116b3c}
   </style>
 
   <!-- Meta Pixel Code -->
@@ -603,8 +604,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       const message = document.getElementById("message");
 
       if (!id) {
-        message.textContent =
-          "Product ID is missing from the URL.";
+        message.innerHTML = '<div class="empty-product"><span class="empty-product-icon">🛍️</span><h2>Choose a product to explore</h2><p>This page needs a product link. Browse the MIVQO collection and select any product to view its details.</p><a class="browse-products" href="index.html">Browse Products</a></div>';
         return;
       }
 
