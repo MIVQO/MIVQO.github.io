@@ -340,6 +340,13 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     .product-page-cart .add-cart-btn:hover{background:#116b3c}
     .product-page-cart .qty-step-btn{width:40px;height:40px;flex-basis:40px;font-size:22px!important}
     .product-page-cart .qty-step-value{font-size:17px}
+
+    .product-page-cart{flex-wrap:wrap;justify-content:center;gap:8px;padding:6px}
+    .product-page-cart .qty-step-btn{width:40px;height:40px;flex-basis:40px}
+    .product-page-cart .qty-step-value{flex:0 0 35px}
+    .confirm-cart-btn{min-height:38px;padding:0 20px;border:0;border-radius:22px;background:#087443;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+    .cart-quantity-control .confirm-cart-btn{margin-left:4px}
+    .qty-step-btn:disabled{opacity:.45;cursor:not-allowed}
   </style>
 
   <!-- Meta Pixel Code -->
@@ -460,18 +467,83 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       return item ? Number(item.quantity || 0) : 0;
     }
 
-    function changeProductCartQuantity(product, delta) {
+    let pendingProductQuantity = null;
+
+    function setProductCartQuantity(product, quantity) {
       if (!product || product.product_type !== "own") return;
       const cart = readCart();
-      const found = cart.find(item => String(item.id) === String(product.id));
-      if (!found && delta > 0) {
-        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image_url || "",quantity:1});
-      } else if (found) {
-        found.quantity = Math.max(0,Math.min(99,Number(found.quantity || 0)+delta));
-        if (found.quantity === 0) cart.splice(cart.indexOf(found),1);
+      const index = cart.findIndex(item => String(item.id) === String(product.id));
+      if (quantity < 1) {
+        if (index >= 0) cart.splice(index, 1);
+      } else if (index >= 0) {
+        cart[index].quantity = Math.min(99, quantity);
+      } else {
+        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image_url || "",quantity:Math.min(99,quantity)});
       }
       localStorage.setItem("mivqo_cart",JSON.stringify(cart));
       refreshCartCount();
+    }
+
+    function renderProductCartControl() {
+      const container = document.getElementById("addCartControl");
+      if (!container || !currentProduct) return;
+      const inCart = getCurrentCartQuantity(currentProduct.id);
+      container.innerHTML = "";
+
+      if (pendingProductQuantity === null && inCart < 1) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "add-cart-btn";
+        add.textContent = "Add to Cart";
+        add.onclick = () => {
+          pendingProductQuantity = 1;
+          renderProductCartControl();
+        };
+        container.appendChild(add);
+        return;
+      }
+
+      const quantity = pendingProductQuantity === null ? inCart : pendingProductQuantity;
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "qty-step-btn";
+      minus.textContent = "−";
+      minus.setAttribute("aria-label", "Decrease quantity");
+      minus.disabled = quantity <= 1;
+      minus.onclick = () => {
+        pendingProductQuantity = Math.max(1, quantity - 1);
+        renderProductCartControl();
+      };
+
+      const value = document.createElement("span");
+      value.className = "qty-step-value";
+      value.textContent = quantity;
+
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "qty-step-btn";
+      plus.textContent = "+";
+      plus.setAttribute("aria-label", "Increase quantity");
+      plus.disabled = quantity >= 99;
+      plus.onclick = () => {
+        pendingProductQuantity = Math.min(99, quantity + 1);
+        renderProductCartControl();
+      };
+
+      const confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.className = "confirm-cart-btn";
+      confirm.textContent = inCart > 0 ? "Update Cart" : "ADD";
+      confirm.onclick = () => {
+        setProductCartQuantity(currentProduct, quantity);
+        pendingProductQuantity = null;
+        renderProductCartControl();
+      };
+
+      container.append(minus, value, plus, confirm);
+    }
+
+    refreshCartCount();
       renderProductCartControl();
     }
 
