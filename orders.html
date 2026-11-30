@@ -8,9 +8,51 @@
 const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co","sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO");
 const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let loginInProgress=false;async function verify(signedInUser=null){try{$("loginError").textContent="";let user=signedInUser;if(!user){const {data,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;user=data?.session?.user||null}if(!user){if(loginInProgress)return false;$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return false}const {data:admin,error:adminError}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();if(adminError)throw new Error("Admin permission check failed: "+adminError.message);if(!admin){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent="Signed in, but this account is not registered as an MIVQO admin.";return false}$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadOrders();return true}catch(err){console.error("MIVQO orders dashboard auth error:",err);$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent="Could not open dashboard: "+(err.message||"Unknown error");return false}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();loginInProgress=true;const button=$("loginForm").querySelector('button[type="submit"],button:not([type])');button.disabled=true;button.textContent="Signing in…";$("loginError").textContent="";try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(!data?.session||!data?.user)throw new Error("Login returned no active session. Please check browser cookies/site storage and try again.");await verify(data.user)}catch(err){console.error("MIVQO login error:",err);$("loginError").textContent=err.message||"Login failed. Please try again."}finally{loginInProgress=false;button.disabled=false;button.textContent="Login"}});
-$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};$("refresh").onclick=loadOrders;
+let loginInProgress=false, authRun=0;
+function showLogin(message=""){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent=message}
+function showDashboard(){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden")}
+async function verify(signedInUser=null){
+ const run=++authRun;
+ try{
+  let user=signedInUser;
+  if(!user){const {data,error}=await db.auth.getSession();if(error)throw error;user=data?.session?.user||null}
+  if(run!==authRun)return false;
+  if(!user){if(!loginInProgress)showLogin();return false}
+  const {data:admin,error:adminError}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(run!==authRun)return false;
+  if(adminError)throw new Error("Admin permission check failed: "+adminError.message);
+  if(!admin){showLogin("This account is signed in, but is not registered as an MIVQO admin.");return false}
+  showDashboard();
+  await loadOrders();
+  return true;
+ }catch(err){
+  if(run===authRun){console.error("MIVQO dashboard verification:",err);showLogin("Could not verify admin access: "+(err.message||"Unknown error"))}
+  return false;
+ }
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(loginInProgress)return;
+ loginInProgress=true;
+ const run=++authRun;
+ const button=$("loginForm").querySelector("button");
+ button.disabled=true;button.textContent="Signing in…";$("loginError").textContent="";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  if(error)throw error;
+  if(!data?.session||!data?.user)throw new Error("Login did not create an active session. Please try again.");
+  const {data:admin,error:adminError}=await db.from("admins").select("user_id").eq("user_id",data.user.id).maybeSingle();
+  if(adminError)throw new Error("Admin permission check failed: "+adminError.message);
+  if(!admin)throw new Error("This account is not registered as an MIVQO admin.");
+  if(run!==authRun)return;
+  showDashboard();
+  await loadOrders();
+ }catch(err){
+  if(run===authRun){console.error("MIVQO login error:",err);showLogin(err.message||"Login failed. Please try again.");}
+ }finally{
+  loginInProgress=false;button.disabled=false;button.textContent="Login";
+ }
+});
 const statusOptions=["new","pending","confirmed","processing","shipped","out_for_delivery","delivered","return_requested","returned","cancelled"];
 const labels={new:"New Orders",pending:"Pending",confirmed:"Confirmed",processing:"Processing",shipped:"Shipped",out_for_delivery:"Out for Delivery",delivered:"Delivered",return_requested:"Return Requested",returned:"Returned",cancelled:"Cancelled",refunded:"Refunded"};
 const categories=[["all","All Orders"],["new","New Orders"],["pending","Pending"],["confirmed","Confirmed"],["processing","Processing"],["shipped","Shipped"],["out_for_delivery","Out for Delivery"],["delivered","Delivered"],["return_requested","Return Requested"],["returned","Returned"],["refunded","Refunded"],["cancelled","Cancelled"]];
