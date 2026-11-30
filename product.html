@@ -746,7 +746,7 @@ if (typeof fbq === "function") {
           buyButton.textContent = "Buy Now";
 
           buyButton.onclick = () => {
-            openOrderModal();
+            window.location.href = "checkout.html?product=" + encodeURIComponent(product.id);
           };
 
         }
