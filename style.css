@@ -941,3 +941,8 @@ footer { padding:50px 20px 35px; }
 .confirm-cart-btn:hover{background:#075d36}
 .qty-step-btn:disabled{opacity:.45;cursor:not-allowed}
 .product-info .cart-quantity-control{margin-top:9px}
+
+
+/* Back out of an unconfirmed cart quantity selection */
+.cancel-cart-btn{min-height:34px;padding:0 13px;border:1px solid #dce8df;border-radius:22px;background:#fff;color:#607166;font-size:10px;font-weight:700;cursor:pointer}
+.cancel-cart-btn:hover{background:#f1f6f2;color:#173b26}
