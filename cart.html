@@ -47,9 +47,9 @@ textarea{min-height:75px;resize:vertical}
 <label for="buyerPhone">Mobile Number *</label><input id="buyerPhone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
 <label for="buyerAddress">Delivery Address *</label><textarea id="buyerAddress" autocomplete="street-address" required></textarea>
 <label for="buyerPincode">PIN Code *</label><input id="buyerPincode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-<button class="submit" type="submit">Order via WhatsApp</button>
+<button class="submit" type="submit">Continue to Checkout</button>
 </form>
-<p class="note">Your order request will open in WhatsApp. MIVQO will confirm availability, delivery charges and payment details before finalising your order.</p>
+<p class="note">Your order details and payment method will be collected on the next page. No WhatsApp message is needed.</p>
 </section>
 </div>
 </main>
@@ -84,15 +84,8 @@ function renderCart(){
  document.getElementById("cartTotal").textContent=money(total);
 }
 document.getElementById("cartOrderForm").addEventListener("submit",e=>{
- e.preventDefault();const cart=getCart();if(!cart.length)return;
- const phone=document.getElementById("buyerPhone").value.trim(),pin=document.getElementById("buyerPincode").value.trim();
- if(!/^[6-9][0-9]{9}$/.test(phone)){alert("Enter a valid 10-digit mobile number.");return}
- if(!/^[0-9]{6}$/.test(pin)){alert("Enter a valid 6-digit PIN code.");return}
- const name=document.getElementById("buyerName").value.trim(),address=document.getElementById("buyerAddress").value.trim();
- const total=cart.reduce((s,p)=>s+(Number(p.price)||0)*(Number(p.quantity)||1),0);
- const lines=cart.map(p=>"- "+p.name+" | Qty: "+p.quantity+" | Unit: "+money(p.price)+" | Subtotal: "+money(Number(p.price)*Number(p.quantity)));
- const msg="*MIVQO - CART ORDER REQUEST*\n\n"+lines.join("\n")+"\n\n*Total: "+money(total)+"*\n\n*Customer Details*\nName: "+name+"\nMobile: "+phone+"\nAddress: "+address+"\nPIN Code: "+pin+"\n\nPlease confirm product availability, delivery charges and payment details.";
- window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
+ e.preventDefault();
+ window.location.href="checkout.html";
 });
 renderCart();
 </script>
