@@ -883,3 +883,51 @@ footer { padding:50px 20px 35px; }
   .cart-link{width:42px;height:42px}
   .cart-link .cart-symbol{width:20px;height:20px}
 }
+
+
+/* Inline quantity stepper — replaces Add to Cart after first tap */
+.cart-quantity-control{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  min-height:42px;
+  margin-top:8px;
+  padding:4px;
+  border:1px solid #dce9df;
+  border-radius:30px;
+  background:#f7fbf7;
+}
+.cart-quantity-control .add-cart-btn{
+  width:100%;
+  min-height:38px;
+  margin:0;
+  border:0!important;
+  border-radius:24px!important;
+  background:#087443!important;
+  color:#fff!important;
+}
+.qty-step-btn{
+  display:grid;
+  place-items:center;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:#087443!important;
+  color:#fff!important;
+  font-size:21px!important;
+  line-height:1;
+  cursor:pointer;
+}
+.qty-step-value{
+  flex:1;
+  text-align:center;
+  color:#173b26;
+  font-size:14px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
