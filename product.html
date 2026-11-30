@@ -540,7 +540,16 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
         renderProductCartControl();
       };
 
-      container.append(minus, value, plus, confirm);
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "cancel-cart-btn";
+      cancel.textContent = "Back";
+      cancel.onclick = () => {
+        pendingProductQuantity = null;
+        renderProductCartControl();
+      };
+
+      container.append(minus, value, plus, confirm, cancel);
     }
 
     refreshCartCount();
