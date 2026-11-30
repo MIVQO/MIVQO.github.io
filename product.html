@@ -480,30 +480,32 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       } else {
         cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image_url || "",quantity:Math.min(99,quantity)});
       }
-      localStorage.setItem("mivqo_cart",JSON.stringify(cart));
+      localStorage.setItem("mivqo_cart", JSON.stringify(cart));
       refreshCartCount();
     }
 
     function renderProductCartControl() {
       const container = document.getElementById("addCartControl");
       if (!container || !currentProduct) return;
+
       const inCart = getCurrentCartQuantity(currentProduct.id);
       container.innerHTML = "";
 
-      if (pendingProductQuantity === null && inCart < 1) {
+      // Once added, show the original Add to Cart button again.
+      if (pendingProductQuantity === null) {
         const add = document.createElement("button");
         add.type = "button";
         add.className = "add-cart-btn";
         add.textContent = "Add to Cart";
         add.onclick = () => {
-          pendingProductQuantity = 1;
+          pendingProductQuantity = inCart > 0 ? inCart : 1;
           renderProductCartControl();
         };
         container.appendChild(add);
         return;
       }
 
-      const quantity = pendingProductQuantity === null ? inCart : pendingProductQuantity;
+      const quantity = pendingProductQuantity;
       const minus = document.createElement("button");
       minus.type = "button";
       minus.className = "qty-step-btn";
@@ -533,9 +535,9 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       const confirm = document.createElement("button");
       confirm.type = "button";
       confirm.className = "confirm-cart-btn";
-      confirm.textContent = inCart > 0 ? "Update Cart" : "ADD";
+      confirm.textContent = "ADD";
       confirm.onclick = () => {
-        setProductCartQuantity(currentProduct, quantity);
+        setProductCartQuantity(currentProduct, pendingProductQuantity);
         pendingProductQuantity = null;
         renderProductCartControl();
       };
@@ -550,47 +552,6 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       };
 
       container.append(minus, value, plus, confirm, cancel);
-    }
-
-    refreshCartCount();
-      renderProductCartControl();
-    }
-
-    function renderProductCartControl() {
-      const container = document.getElementById("addCartControl");
-      if (!container || !currentProduct) return;
-      const quantity = getCurrentCartQuantity(currentProduct.id);
-      container.innerHTML = "";
-
-      if (quantity < 1) {
-        const add = document.createElement("button");
-        add.type = "button";
-        add.className = "add-cart-btn";
-        add.textContent = "Add to Cart";
-        add.onclick = () => changeProductCartQuantity(currentProduct, 1);
-        container.appendChild(add);
-        return;
-      }
-
-      const minus = document.createElement("button");
-      minus.type = "button";
-      minus.className = "qty-step-btn";
-      minus.textContent = "−";
-      minus.setAttribute("aria-label", "Decrease quantity");
-      minus.onclick = () => changeProductCartQuantity(currentProduct, -1);
-
-      const value = document.createElement("span");
-      value.className = "qty-step-value";
-      value.textContent = quantity;
-
-      const plus = document.createElement("button");
-      plus.type = "button";
-      plus.className = "qty-step-btn";
-      plus.textContent = "+";
-      plus.setAttribute("aria-label", "Increase quantity");
-      plus.onclick = () => changeProductCartQuantity(currentProduct, 1);
-
-      container.append(minus, value, plus);
     }
 
     refreshCartCount();
