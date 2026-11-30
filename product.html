@@ -107,6 +107,9 @@
       background: #16834a;
     }
 
+    .product-quantity{margin:16px 0 4px}
+    .product-quantity label{display:block;margin:0 0 7px;font-size:13px;font-weight:700}
+    .product-quantity select{width:100%;max-width:150px;padding:12px;border:1px solid #dce8df;border-radius:8px;background:#fff;font:inherit;color:#17211b}
     .add-cart {
       display: inline-block;
       margin: 20px 0 0 8px;
@@ -388,6 +391,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
         <button class="buy" id="buyButton" type="button">
           Buy Now
         </button>
+        <div class="product-quantity" id="productQuantityWrap" hidden><label for="productQuantity">Quantity</label><select id="productQuantity" aria-label="Select product quantity"></select></div>
         <button class="add-cart" id="addCartButton" type="button" hidden>
           Add to Cart
         </button>
@@ -438,21 +442,22 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       document.querySelectorAll("#cartCount").forEach(el => el.textContent = count);
     }
 
-    function addProductToCart(product) {
+    function addProductToCart(product, requestedQuantity = 1) {
       if (!product || product.product_type !== "own") return;
+      const quantityToAdd = Math.max(1, Math.min(99, Math.floor(Number(requestedQuantity) || 1)));
       const cart = readCart();
       const found = cart.find(item => String(item.id) === String(product.id));
-      if (found) found.quantity = Math.min(99, Number(found.quantity || 1) + 1);
+      if (found) found.quantity = Math.min(99, Number(found.quantity || 1) + quantityToAdd);
       else cart.push({
         id: product.id,
         name: product.name,
         price: Number(product.price),
         image: product.image_url || "",
-        quantity: 1
+        quantity: quantityToAdd
       });
       localStorage.setItem("mivqo_cart", JSON.stringify(cart));
       refreshCartCount();
-      alert("Added to your cart!");
+      alert(quantityToAdd + " item(s) added to your cart!");
     }
 
     refreshCartCount();
@@ -634,10 +639,20 @@ if (typeof fbq === "function") {
 
         const buyButton = document.getElementById("buyButton");
         const addCartButton = document.getElementById("addCartButton");
+        const quantityWrap = document.getElementById("productQuantityWrap");
+        const quantitySelect = document.getElementById("productQuantity");
         const affiliateDisclosure = document.getElementById("affiliateDisclosure");
         affiliateDisclosure.hidden = product.product_type !== "affiliate";
         addCartButton.hidden = product.product_type !== "own";
-        addCartButton.onclick = () => addProductToCart(product);
+        quantityWrap.hidden = product.product_type !== "own";
+        quantitySelect.innerHTML = "";
+        for (let quantity = 1; quantity <= 10; quantity++) {
+          const option = document.createElement("option");
+          option.value = String(quantity);
+          option.textContent = String(quantity);
+          quantitySelect.appendChild(option);
+        }
+        addCartButton.onclick = () => addProductToCart(product, Number(quantitySelect.value));
 
         if (
           product.product_type === "affiliate" &&
