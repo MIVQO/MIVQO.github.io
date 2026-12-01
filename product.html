@@ -420,12 +420,12 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 
         <div class="variant-selectors" id="variantSelectors" hidden>
           <div class="variant-field" id="sizeField" hidden>
-            <label for="sizeSelect">Select Size</label>
-            <select id="sizeSelect"><option value="">Choose a size</option></select>
+            <label>Select Size</label>
+            <div class="variant-options" id="sizeOptions" role="group" aria-label="Select size"></div>
           </div>
           <div class="variant-field" id="colorField" hidden>
-            <label for="colorSelect">Select Colour</label>
-            <select id="colorSelect"><option value="">Choose a colour</option></select>
+            <label>Select Colour</label>
+            <div class="variant-options" id="colorOptions" role="group" aria-label="Select colour"></div>
           </div>
           <p class="variant-hint" id="variantHint">Choose your preferred options before buying.</p>
         </div>
@@ -716,14 +716,34 @@ if (typeof fbq === "function") {
         const variantBox = document.getElementById("variantSelectors");
         const sizeField = document.getElementById("sizeField");
         const colorField = document.getElementById("colorField");
-        const sizeSelect = document.getElementById("sizeSelect");
-        const colorSelect = document.getElementById("colorSelect");
+        const sizeOptions = document.getElementById("sizeOptions");
+        const colorOptions = document.getElementById("colorOptions");
+        let selectedSize = "";
+        let selectedColor = "";
         sizeField.hidden = !sizes.length;
         colorField.hidden = !colors.length;
         variantBox.hidden = product.product_type !== "own" || (!sizes.length && !colors.length);
         const escapeOption = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-        sizeSelect.innerHTML = '<option value="">Choose a size</option>' + sizes.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
-        colorSelect.innerHTML = '<option value="">Choose a colour</option>' + colors.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
+        const renderVariantButtons = (container, values, type) => {
+          container.innerHTML = values.map(value => '<button type="button" class="variant-option" data-variant-type="' + type + '" data-variant-value="' + escapeOption(value) + '" aria-pressed="false">' + escapeOption(value) + '</button>').join("");
+          container.querySelectorAll(".variant-option").forEach(button => {
+            button.addEventListener("click", () => {
+              container.querySelectorAll(".variant-option").forEach(option => {
+                option.classList.remove("selected");
+                option.setAttribute("aria-pressed", "false");
+              });
+              button.classList.add("selected");
+              button.setAttribute("aria-pressed", "true");
+              if (type === "size") selectedSize = button.dataset.variantValue;
+              else selectedColor = button.dataset.variantValue;
+              const hint = document.getElementById("variantHint");
+              hint.textContent = "Selected " + type + ": " + button.dataset.variantValue;
+              hint.classList.remove("error");
+            });
+          });
+        };
+        renderVariantButtons(sizeOptions, sizes, "size");
+        renderVariantButtons(colorOptions, colors, "color");
 
         // PRODUCT INFORMATION
 
@@ -818,16 +838,18 @@ if (typeof fbq === "function") {
             const variants = product.variants || {};
             const sizes = Array.isArray(variants.sizes) ? variants.sizes : [];
             const colors = Array.isArray(variants.colors) ? variants.colors : [];
-            const size = document.getElementById("sizeSelect").value;
-            const color = document.getElementById("colorSelect").value;
+            const size = selectedSize;
+            const color = selectedColor;
             if (sizes.length && !size) {
-              document.getElementById("sizeSelect").focus();
               document.getElementById("variantHint").textContent = "Please select a size to continue.";
+              document.getElementById("variantHint").classList.add("error");
+              sizeOptions.querySelector(".variant-option")?.focus();
               return;
             }
             if (colors.length && !color) {
-              document.getElementById("colorSelect").focus();
               document.getElementById("variantHint").textContent = "Please select a colour to continue.";
+              document.getElementById("variantHint").classList.add("error");
+              colorOptions.querySelector(".variant-option")?.focus();
               return;
             }
             const params = new URLSearchParams({product: product.id});
