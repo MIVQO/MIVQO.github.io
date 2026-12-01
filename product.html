@@ -23,6 +23,11 @@
           const homeUrl = window.location.origin + '/';
           window.history.replaceState({ mivqoHomeFallback: true }, '', homeUrl);
           window.history.pushState({ mivqoProductPage: true }, '', productUrl);
+          window.addEventListener('popstate', function (event) {
+            if (event.state && event.state.mivqoHomeFallback) {
+              window.location.replace(homeUrl);
+            }
+          });
         }
       } catch (error) {
         console.warn('MIVQO navigation setup skipped:', error);
