@@ -38,7 +38,7 @@ async function load(){
  const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants").in("id",ids);
  if(error)throw error;
  orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
-   const size=one?selectedSize:(x.size||""),color=one?selectedColor:(x.color||"");
+   const size=one?(params.get("size")||""):(x.size||""),color=one?(params.get("color")||""):(x.color||"");
    if(one&&sizes.length&&!sizes.includes(size))throw new Error("Please go back and select a valid size.");
    if(one&&colors.length&&!colors.includes(color))throw new Error("Please go back and select a valid colour.");
    return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color}}).filter(Boolean);
