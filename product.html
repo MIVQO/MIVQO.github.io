@@ -11,6 +11,25 @@
 
   <link rel="canonical" href="https://mivqo.github.io/product.html">
 
+  <script>
+    // If a customer opens a shared product link directly (for example from WhatsApp),
+    // make the MIVQO homepage the browser's Back destination.
+    (function () {
+      try {
+        const referrer = document.referrer ? new URL(document.referrer) : null;
+        const cameFromMivqo = referrer && referrer.origin === window.location.origin;
+        if (!cameFromMivqo && window.location.pathname.endsWith('/product.html')) {
+          const productUrl = window.location.href;
+          const homeUrl = window.location.origin + '/';
+          window.history.replaceState({ mivqoHomeFallback: true }, '', homeUrl);
+          window.history.pushState({ mivqoProductPage: true }, '', productUrl);
+        }
+      } catch (error) {
+        console.warn('MIVQO navigation setup skipped:', error);
+      }
+    })();
+  </script>
+
   <meta property="og:site_name" content="MIVQO">
   <meta property="og:url" content="https://mivqo.github.io/product.html">
   <meta property="og:type" content="product">
