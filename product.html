@@ -533,6 +533,9 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     );
 
     let currentProduct = null;
+    // Keep selected variants in page-level state so Buy Now always reads them.
+    let selectedSize = "";
+    let selectedColor = "";
 
 
 
@@ -774,8 +777,8 @@ if (typeof fbq === "function") {
         const colorField = document.getElementById("colorField");
         const sizeOptions = document.getElementById("sizeOptions");
         const colorOptions = document.getElementById("colorOptions");
-        let selectedSize = "";
-        let selectedColor = "";
+        selectedSize = "";
+        selectedColor = "";
         sizeField.hidden = !sizes.length;
         colorField.hidden = !colors.length;
         variantBox.hidden = product.product_type !== "own" || (!sizes.length && !colors.length);
