@@ -316,7 +316,7 @@ main{max-width:1180px;margin:38px auto 70px;padding:0 22px}
 .product{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,66px);padding:clamp(22px,4vw,48px);border:1px solid #e9eee9;border-radius:22px;box-shadow:0 18px 55px rgba(20,50,30,.07);align-items:center}
 .product-gallery{min-width:0;padding:20px;border-radius:17px;background:linear-gradient(145deg,#f8faf8,#eef4ef)}
 .product-thumbnails{display:flex;gap:9px;overflow-x:auto;margin-top:12px;padding:2px 1px 7px}
-.product-thumbnail{flex:0 0 66px;width:66px;height:66px;border:2px solid transparent;border-radius:9px;background:#fff;padding:3px;cursor:pointer}
+.product-thumbnail{flex:1 1 0;min-width:0;width:auto;height:clamp(70px,18vw,110px);border:2px solid transparent;border-radius:9px;background:#fff;padding:3px;cursor:pointer}
 .product-thumbnail.active{border-color:#16834a}
 .product-thumbnail img{width:100%;height:100%;object-fit:contain;border-radius:5px}
 .product-gallery #productImage{cursor:zoom-in}
@@ -701,25 +701,27 @@ if (typeof fbq === "function") {
           ? product.image_urls
           : (product.image_url ? [product.image_url] : []);
         const thumbnails = document.getElementById("productThumbnails");
+        const primaryImageUrl = galleryUrls[0] || product.image_url || "";
 
-        image.src = galleryUrls[0] || "";
+        image.src = primaryImageUrl;
         image.alt = product.image_alt || product.name || "MIVQO Product";
         thumbnails.innerHTML = "";
 
-        if (galleryUrls.length > 1) {
-          galleryUrls.forEach((url, index) => {
+        // Show the uploaded primary product image in all four thumbnail boxes.
+        if (primaryImageUrl) {
+          Array.from({ length: 4 }, (_, index) => {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "product-thumbnail" + (index === 0 ? " active" : "");
             button.setAttribute("aria-label", `View product image ${index + 1}`);
 
             const thumb = document.createElement("img");
-            thumb.src = url;
+            thumb.src = primaryImageUrl;
             thumb.alt = `${product.name} image ${index + 1}`;
             button.appendChild(thumb);
 
             button.addEventListener("click", () => {
-              image.src = url;
+              image.src = primaryImageUrl;
               thumbnails.querySelectorAll(".product-thumbnail").forEach(el => el.classList.remove("active"));
               button.classList.add("active");
             });
