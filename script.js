@@ -242,14 +242,6 @@ function renderProducts(list) {
 
         info.append(name, price, button);
 
-        if (product.type === "own") {
-            const cartControl = document.createElement("div");
-            cartControl.className = "cart-quantity-control";
-            cartControl.dataset.productId = String(product.id);
-            renderCardCartControl(cartControl, product);
-            info.appendChild(cartControl);
-        }
-
         card.append(img, info);
 
         productGrid.appendChild(card);
