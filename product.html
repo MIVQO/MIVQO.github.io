@@ -365,6 +365,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       overflow: hidden;
     }
   
+.buy-qty-picker{display:flex;align-items:center;gap:9px;padding:4px;border:1px solid #d7e5da;border-radius:13px;background:#fff}.buy-qty-picker button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:#eaf5ed;color:#087443;font-size:23px;font-weight:800;cursor:pointer}.buy-qty-picker button:disabled{opacity:.4;cursor:not-allowed}.buy-qty-picker input{width:38px;min-height:38px;padding:0;border:0;background:transparent;color:#173d27;font:700 16px Inter,Arial,sans-serif;text-align:center;outline:none}.buy-qty-picker input:focus{box-shadow:none}
     /* MIVQO — refined premium variant selector */
     .buy-quantity-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 14px;padding:14px 16px;border:1px solid #e3ebe4;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#f5faf6 100%);box-shadow:0 5px 18px rgba(20,70,38,.05)}
     .buy-quantity-row label{font-weight:800;font-size:13px;letter-spacing:.2px;color:#263b2d}
@@ -509,7 +510,11 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 
         <div class="buy-quantity-row" id="buyQuantityRow">
           <label for="buyQuantity">Quantity</label>
-          <input id="buyQuantity" type="number" min="1" max="99" value="1" inputmode="numeric" />
+          <div class="buy-qty-picker" aria-label="Choose quantity">
+            <button type="button" id="buyQtyMinus" aria-label="Decrease quantity" disabled>−</button>
+            <input id="buyQuantity" type="text" value="1" inputmode="numeric" readonly aria-live="polite" />
+            <button type="button" id="buyQtyPlus" aria-label="Increase quantity">+</button>
+          </div>
         </div>
         <button class="buy" id="buyButton" type="button">
           Buy Now
@@ -670,6 +675,20 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     }
 
     refreshCartCount();
+
+    // BUY NOW QUANTITY STEPPER (+ / -)
+    const buyQuantityInput = document.getElementById("buyQuantity");
+    const buyQtyMinus = document.getElementById("buyQtyMinus");
+    const buyQtyPlus = document.getElementById("buyQtyPlus");
+    function updateBuyQuantity(nextValue) {
+      const quantity = Math.max(1, Math.min(99, Number(nextValue) || 1));
+      if (buyQuantityInput) buyQuantityInput.value = String(quantity);
+      if (buyQtyMinus) buyQtyMinus.disabled = quantity <= 1;
+      if (buyQtyPlus) buyQtyPlus.disabled = quantity >= 99;
+    }
+    buyQtyMinus?.addEventListener("click", () => updateBuyQuantity(Number(buyQuantityInput.value) - 1));
+    buyQtyPlus?.addEventListener("click", () => updateBuyQuantity(Number(buyQuantityInput.value) + 1));
+    updateBuyQuantity(1);
 
     // VISITOR TRACKING
 
