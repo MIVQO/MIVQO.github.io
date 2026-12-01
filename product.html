@@ -418,6 +418,18 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 
         <p class="description" id="description"></p>
 
+        <div class="variant-selectors" id="variantSelectors" hidden>
+          <div class="variant-field" id="sizeField" hidden>
+            <label for="sizeSelect">Select Size</label>
+            <select id="sizeSelect"><option value="">Choose a size</option></select>
+          </div>
+          <div class="variant-field" id="colorField" hidden>
+            <label for="colorSelect">Select Colour</label>
+            <select id="colorSelect"><option value="">Choose a colour</option></select>
+          </div>
+          <p class="variant-hint" id="variantHint">Choose your preferred options before buying.</p>
+        </div>
+
         <div class="product-perks" aria-label="Shopping information">
           <div class="perk"><span class="perk-mark">✓</span><span>Order directly through MIVQO</span></div>
           <div class="perk"><span class="perk-mark">✓</span><span>Delivery details and charges confirmed before order confirmation</span></div>
@@ -697,6 +709,22 @@ if (typeof fbq === "function") {
           product.image_url || ""
         );
 
+        // PRODUCT VARIANTS
+        const variantData = product.variants || {};
+        const sizes = Array.isArray(variantData.sizes) ? variantData.sizes : [];
+        const colors = Array.isArray(variantData.colors) ? variantData.colors : [];
+        const variantBox = document.getElementById("variantSelectors");
+        const sizeField = document.getElementById("sizeField");
+        const colorField = document.getElementById("colorField");
+        const sizeSelect = document.getElementById("sizeSelect");
+        const colorSelect = document.getElementById("colorSelect");
+        sizeField.hidden = !sizes.length;
+        colorField.hidden = !colors.length;
+        variantBox.hidden = !sizes.length && !colors.length;
+        const escapeOption = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        sizeSelect.innerHTML = '<option value="">Choose a size</option>' + sizes.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
+        colorSelect.innerHTML = '<option value="">Choose a colour</option>' + colors.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
+
         // PRODUCT INFORMATION
 
         document.getElementById("name").textContent =
@@ -756,7 +784,7 @@ if (typeof fbq === "function") {
         const addCartControl = document.getElementById("addCartControl");
         const affiliateDisclosure = document.getElementById("affiliateDisclosure");
         affiliateDisclosure.hidden = product.product_type !== "affiliate";
-        addCartControl.hidden = product.product_type !== "own";
+        addCartControl.hidden = product.product_type !== "own" || sizes.length > 0 || colors.length > 0;
         renderProductCartControl();
 
         if (
@@ -786,7 +814,27 @@ if (typeof fbq === "function") {
 
           buyButton.textContent = "Buy Now";
 
-          buyButton.onclick = () => { window.location.href = "checkout.html?product=" + encodeURIComponent(product.id); };
+          buyButton.onclick = () => {
+            const variants = product.variants || {};
+            const sizes = Array.isArray(variants.sizes) ? variants.sizes : [];
+            const colors = Array.isArray(variants.colors) ? variants.colors : [];
+            const size = document.getElementById("sizeSelect").value;
+            const color = document.getElementById("colorSelect").value;
+            if (sizes.length && !size) {
+              document.getElementById("sizeSelect").focus();
+              document.getElementById("variantHint").textContent = "Please select a size to continue.";
+              return;
+            }
+            if (colors.length && !color) {
+              document.getElementById("colorSelect").focus();
+              document.getElementById("variantHint").textContent = "Please select a colour to continue.";
+              return;
+            }
+            const params = new URLSearchParams({product: product.id});
+            if (size) params.set("size", size);
+            if (color) params.set("color", color);
+            window.location.href = "checkout.html?" + params.toString();
+          };
 
         }
 
