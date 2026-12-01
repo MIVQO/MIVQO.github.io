@@ -38,9 +38,12 @@ async function load(){
  const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants").in("id",ids);
  if(error)throw error;
  orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
-   const size=one?(params.get("size")||""):(x.size||""),color=one?(params.get("color")||""):(x.color||"");
-   if(one&&sizes.length&&!sizes.includes(size))throw new Error("Please go back and select a valid size.");
-   if(one&&colors.length&&!colors.includes(color))throw new Error("Please go back and select a valid colour.");
+   let savedVariant={};
+   if(one){try{savedVariant=JSON.parse(sessionStorage.getItem("mivqo_variant_"+p.id)||"{}")}catch(_){}}
+   const size=one?(params.get("size")||savedVariant.size||""):(x.size||"");
+   const color=one?(params.get("color")||savedVariant.color||""):(x.color||"");
+   if(one&&sizes.length&&!sizes.includes(size))throw new Error("Size selection was not received. Please return to the product page, select a size, and tap Buy Now again.");
+   if(one&&colors.length&&!colors.includes(color))throw new Error("Colour selection was not received. Please return to the product page, select a colour, and tap Buy Now again.");
    return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color}}).filter(Boolean);
  if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
  if(typeof fbq==="function")fbq("track","InitiateCheckout",{content_ids:orderItems.map(p=>String(p.product_id)),content_type:"product",num_items:orderItems.reduce((n,p)=>n+p.quantity,0),value:orderItems.reduce((n,p)=>n+p.price*p.quantity,0),currency:"INR"});
