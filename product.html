@@ -720,7 +720,7 @@ if (typeof fbq === "function") {
         const colorSelect = document.getElementById("colorSelect");
         sizeField.hidden = !sizes.length;
         colorField.hidden = !colors.length;
-        variantBox.hidden = !sizes.length && !colors.length;
+        variantBox.hidden = product.product_type !== "own" || (!sizes.length && !colors.length);
         const escapeOption = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
         sizeSelect.innerHTML = '<option value="">Choose a size</option>' + sizes.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
         colorSelect.innerHTML = '<option value="">Choose a colour</option>' + colors.map(v => '<option value="' + escapeOption(v) + '">' + escapeOption(v) + '</option>').join("");
