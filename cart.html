@@ -30,6 +30,7 @@ textarea{min-height:75px;resize:vertical}
 .note{font-size:12px;color:#778078;line-height:1.5;margin-top:12px}
 .empty{text-align:center;padding:35px 15px;color:#667067}.empty a{display:inline-block;margin-top:15px;color:#16834a;font-weight:700}
 @media(max-width:700px){.cart-layout{grid-template-columns:1fr}header{padding:16px 5%}.cart-item{grid-template-columns:65px 1fr auto;gap:10px}.cart-item img{width:65px;height:65px}}
+.item-variant{font-size:13px;color:#536158;margin:5px 0 8px}
 </style>
 </head>
 <body>
@@ -68,10 +69,10 @@ function renderCart(){
   const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Decrease quantity");
   const number=document.createElement("span");number.textContent=qty;
   const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Increase quantity");
-  minus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id));if(x){x.quantity--;if(x.quantity<=0)c.splice(c.indexOf(x),1)}saveCart(c)};
-  plus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id));if(x)x.quantity=Math.min(99,x.quantity+1);saveCart(c)};
-  qtyBox.append(minus,number,plus);info.append(name,cost,qtyBox);
-  const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.textContent="Remove";remove.onclick=()=>saveCart(getCart().filter(v=>String(v.id)!==String(p.id)));
+  minus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id)&&String(v.size||"")===String(p.size||"")&&String(v.color||"")===String(p.color||""));if(x){x.quantity--;if(x.quantity<=0)c.splice(c.indexOf(x),1)}saveCart(c)};
+  plus.onclick=()=>{const c=getCart();const x=c.find(v=>String(v.id)===String(p.id)&&String(v.size||"")===String(p.size||"")&&String(v.color||"")===String(p.color||""));if(x)x.quantity=Math.min(99,x.quantity+1);saveCart(c)};
+  qtyBox.append(minus,number,plus);const variant=document.createElement("div");variant.className="item-variant";variant.textContent="Size: "+(p.size||"—")+"  ·  Colour: "+(p.color||"—");info.append(name,cost,variant,qtyBox);
+  const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.textContent="Remove";remove.onclick=()=>saveCart(getCart().filter(v=>!(String(v.id)===String(p.id)&&String(v.size||"")===String(p.size||"")&&String(v.color||"")===String(p.color||""))));
   row.append(img,info,remove);list.appendChild(row);
  });
  document.getElementById("cartTotal").textContent=money(total);
