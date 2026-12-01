@@ -447,6 +447,10 @@ $("productForm").addEventListener("submit", async event => {
             affiliate_url: $("affiliateLink").value.trim() || null,
             image_url: imageUrls[0] || null,
             image_urls: imageUrls,
+            variants: {
+                sizes: $("productSizes").value.split(",").map(v => v.trim()).filter(Boolean),
+                colors: $("productColors").value.split(",").map(v => v.trim()).filter(Boolean)
+            },
             is_active: true,
             seo_title: $("seoTitle").value.trim() || null,
             seo_description: $("seoDescription").value.trim() || null,
@@ -487,6 +491,8 @@ function editProduct(product) {
     $("productCategory").value = product.category || "";
     $("productDescription").value = product.description || "";
     $("productType").value = product.product_type;
+    $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
+    $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
     $("affiliateLink").value = product.affiliate_url || "";
 
     $("seoTitle").value = product.seo_title || "";
