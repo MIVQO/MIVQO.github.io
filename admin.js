@@ -272,20 +272,23 @@ function getAdminProductLink(product) {
 }
 
 function createProductShareMessage(product) {
-    const link = getAdminProductLink(product);
-    return [
-        "Hi! 👋",
-        "",
-        "Check out this product from *MIVQO*:",
-        "*" + product.name + "*",
-        "Price: ₹" + Number(product.price).toLocaleString("en-IN"),
-        "",
-        "Tap the link below to view the product details and buy:",
-        link,
-        "",
-        "Discover. Explore. Shop. ✨",
-        "— Team MIVQO"
-    ].join("\n");
+  return `✨ *NEW ARRIVAL at MIVQO!* ✨
+
+Hey! 👋 We have something special for you.
+
+🛍️ *${product.name}*
+💰 Price: ₹${product.price}
+
+Be among the first to check it out!
+👉 Shop now:
+${getAdminProductLink(product)}
+
+🌐 Explore more: https://mivqo.github.io/
+📸 Follow us on Instagram: https://www.instagram.com/_mivqo/
+
+*Discover. Explore. Shop.*
+— Team MIVQO
+`;
 }
 
 async function copyProductLink(product) {
