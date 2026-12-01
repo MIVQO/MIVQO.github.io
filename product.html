@@ -917,6 +917,11 @@ if (typeof fbq === "function") {
               else colorOptions.querySelector(".variant-option")?.focus();
               return;
             }
+            // Persist the selected variants as a fallback as well as passing them in the URL.
+            const variantSelection = { size: size || "", color: color || "" };
+            try {
+              sessionStorage.setItem("mivqo_variant_" + product.id, JSON.stringify(variantSelection));
+            } catch (_) {}
             const params = new URLSearchParams({product: product.id});
             if (size) params.set("size", size);
             if (color) params.set("color", color);
