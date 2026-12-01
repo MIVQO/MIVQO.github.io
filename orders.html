@@ -5,6 +5,10 @@
 <section class="panel" id="loginPanel"><div class="login-mark">M</div><h2>Welcome back</h2><p class="muted login-intro">Sign in to view and manage MIVQO customer orders.</p><form id="loginForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" placeholder="Enter your admin email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required></div><button class="btn login-submit" type="submit">Sign in to Orders</button><p id="loginError" class="error" role="alert"></p></form></section>
 <section id="dashboard" class="hidden"><div class="panel"><div class="order-head"><div><h1>Orders Dashboard</h1><p class="muted">View customer orders, addresses, payments and update order progress.</p></div><button class="btn gray" id="logout">Logout</button></div><div class="stats"><div class="stat"><small>Total orders</small><strong id="total">0</strong></div><div class="stat"><small>New orders</small><strong id="new">0</strong></div><div class="stat"><small>Processing</small><strong id="processing">0</strong></div><div class="stat"><small>Delivered</small><strong id="delivered">0</strong></div></div></div><div class="panel"><div class="order-head"><h2>Order categories</h2><button class="btn" id="refresh">Refresh</button></div><div class="tabs" id="categoryTabs"></div><div id="ordersList">Loading orders…</div></div></section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+ document.getElementById("loginError").textContent="Login system could not load. Please refresh the page or check your internet connection.";
+ throw new Error("Supabase JavaScript library did not load.");
+}
 const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co","sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO");
 const $=id=>document.getElementById(id),money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -48,7 +52,7 @@ $("loginForm").addEventListener("submit",async e=>{
   showDashboard();
   await loadOrders();
  }catch(err){
-  if(run===authRun){console.error("MIVQO login error:",err);showLogin("Email or password is incorrect. Please check your details and try again.");}
+  if(run===authRun){console.error("MIVQO login error:",err);showLogin(err?.message || "Login failed. Please try again.");}
  }finally{
   loginInProgress=false;button.disabled=false;button.textContent="Login";
  }
