@@ -35,12 +35,16 @@ async function load(){
  let raw=one?[{id:one,quantity:1}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
  const ids=[...new Set(raw.map(x=>String(x.id)))];
- const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active").in("id",ids);
+ const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants").in("id",ids);
  if(error)throw error;
- orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||""}}).filter(Boolean);
+ orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
+   const size=one?selectedSize:(x.size||""),color=one?selectedColor:(x.color||"");
+   if(one&&sizes.length&&!sizes.includes(size))throw new Error("Please go back and select a valid size.");
+   if(one&&colors.length&&!colors.includes(color))throw new Error("Please go back and select a valid colour.");
+   return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color}}).filter(Boolean);
  if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
  if(typeof fbq==="function")fbq("track","InitiateCheckout",{content_ids:orderItems.map(p=>String(p.product_id)),content_type:"product",num_items:orderItems.reduce((n,p)=>n+p.quantity,0),value:orderItems.reduce((n,p)=>n+p.price*p.quantity,0),currency:"INR"});
- let total=0;document.getElementById("items").innerHTML=orderItems.map(p=>{total+=p.price*p.quantity;return '<div class="item"><img src="'+esc(p.image)+'" alt=""><div class="item-info"><div class="item-title">'+esc(p.name)+'</div><div class="item-sub">'+money(p.price)+' × '+p.quantity+'</div></div><b>'+money(p.price*p.quantity)+'</b></div>'}).join("");
+ let total=0;document.getElementById("items").innerHTML=orderItems.map(p=>{total+=p.price*p.quantity;return '<div class="item"><img src="'+esc(p.image)+'" alt=""><div class="item-info"><div class="item-title">'+esc(p.name)+'</div><div class="item-sub">'+(p.size?'Size: '+esc(p.size)+' · ':'')+(p.color?'Colour: '+esc(p.color)+' · ':'')+money(p.price)+' × '+p.quantity+'</div></div><b>'+money(p.price*p.quantity)+'</b></div>'}).join("");
  document.getElementById("subtotal").textContent=money(total);
 }
 document.getElementById("orderForm").addEventListener("submit",async e=>{
@@ -51,7 +55,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!orderItems.length){err.textContent="No valid products found in this order.";return}
  btn.disabled=true;btn.textContent="Placing order…";btn.setAttribute("aria-busy","true");err.textContent="Your order is being submitted. Please do not refresh or press Back.";
  const value=id=>document.getElementById(id).value.trim();
- const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity}))};
+ const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity,name:p.name,price:p.price,size:p.size||null,color:p.color||null}))};
  try{
   const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
   payload.order_number=orderNumber;
