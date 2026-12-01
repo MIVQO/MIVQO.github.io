@@ -899,16 +899,22 @@ if (typeof fbq === "function") {
             const colors = Array.isArray(variants.colors) ? variants.colors : [];
             const size = selectedSize;
             const color = selectedColor;
-            if (sizes.length && !size) {
-              document.getElementById("variantHint").textContent = "Please select a size to continue.";
-              document.getElementById("variantHint").classList.add("error");
-              sizeOptions.querySelector(".variant-option")?.focus();
-              return;
-            }
-            if (colors.length && !color) {
-              document.getElementById("variantHint").textContent = "Please select a colour to continue.";
-              document.getElementById("variantHint").classList.add("error");
-              colorOptions.querySelector(".variant-option")?.focus();
+            const missingSize = sizes.length > 0 && !size;
+            const missingColor = colors.length > 0 && !color;
+            if (missingSize || missingColor) {
+              let warning = "Please select ";
+              if (missingSize && missingColor) warning += "a size and a colour";
+              else if (missingSize) warning += "a size";
+              else warning += "a colour";
+              warning += " before continuing.";
+
+              const hint = document.getElementById("variantHint");
+              hint.textContent = warning;
+              hint.classList.add("error");
+              window.alert(warning);
+
+              if (missingSize) sizeOptions.querySelector(".variant-option")?.focus();
+              else colorOptions.querySelector(".variant-option")?.focus();
               return;
             }
             const params = new URLSearchParams({product: product.id});
