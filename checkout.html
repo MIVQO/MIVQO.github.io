@@ -32,7 +32,7 @@ function cart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
  const params=new URLSearchParams(location.search),one=params.get("product");
- let raw=one?[{id:one,quantity:1}]:cart();
+ let raw=one?[{id:one,quantity:Math.max(1,Math.min(99,Number(params.get("quantity"))||1))}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
  const ids=[...new Set(raw.map(x=>String(x.id)))];
  const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants").in("id",ids);
