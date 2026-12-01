@@ -266,6 +266,44 @@ async function deleteCategory(category) {
     await loadCategories();
 }
 
+// PRODUCT LINK + CUSTOMER SHARING
+function getAdminProductLink(product) {
+    return "https://mivqo.github.io/product.html?id=" + encodeURIComponent(product.id);
+}
+
+function createProductShareMessage(product) {
+    const link = getAdminProductLink(product);
+    return [
+        "Hi! 👋",
+        "",
+        "Check out this product from *MIVQO*:",
+        "*" + product.name + "*",
+        "Price: ₹" + Number(product.price).toLocaleString("en-IN"),
+        "",
+        "Tap the link below to view the product details and buy:",
+        link,
+        "",
+        "Discover. Explore. Shop. ✨",
+        "— Team MIVQO"
+    ].join("\n");
+}
+
+async function copyProductLink(product) {
+    const link = getAdminProductLink(product);
+    try {
+        await navigator.clipboard.writeText(link);
+        alert("Product link copied! You can now share it with your customer.");
+    } catch (error) {
+        window.prompt("Copy this product link:", link);
+    }
+}
+
+function shareProductOnWhatsApp(product) {
+    const message = createProductShareMessage(product);
+    const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(message);
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+}
+
 // LOAD PRODUCTS
 async function loadAdminProducts() {
     $("adminProductList").textContent = "Loading...";
@@ -320,12 +358,23 @@ async function loadAdminProducts() {
         edit.textContent = "Edit";
         edit.onclick = () => editProduct(product);
 
+        const share = document.createElement("button");
+        share.className = "admin-btn";
+        share.textContent = "Share on WhatsApp";
+        share.style.background = "#16834a";
+        share.onclick = () => shareProductOnWhatsApp(product);
+
+        const copyLink = document.createElement("button");
+        copyLink.className = "admin-btn secondary";
+        copyLink.textContent = "Copy Link";
+        copyLink.onclick = () => copyProductLink(product);
+
         const remove = document.createElement("button");
         remove.className = "admin-btn danger";
         remove.textContent = "Delete";
         remove.onclick = () => deleteProduct(product);
 
-        actions.append(edit, remove);
+        actions.append(edit, share, copyLink, remove);
         row.append(info, actions);
 
         $("adminProductList").append(row);
