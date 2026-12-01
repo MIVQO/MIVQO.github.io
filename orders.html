@@ -70,7 +70,7 @@ function renderOrderCards(){
   const phone=String(o.customer_phone||"").split("").filter(ch=>ch>="0"&&ch<="9").join("");
   const msg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" is confirmed. Track it here: "+link;
   const wa="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
-  const itemHtml=(o.items||[]).map(i=>esc(i.name||i.product_name||"Product")+" × "+esc(i.quantity)+" — "+money(Number(i.unit_price||i.price||0)*Number(i.quantity||0))).join("<br>");
+  const itemHtml=(o.items||[]).map(i=>esc(i.name||i.product_name||"Product")+" × "+esc(i.quantity)+(i.size?" · Size: "+esc(i.size):"")+(i.color?" · Colour: "+esc(i.color):"")+" — "+money(Number(i.unit_price||i.price||0)*Number(i.quantity||0))).join("<br>");
   const statusHtml=statusOptions.map(s=>'<option value="'+s+'" '+(o.order_status===s?"selected":"")+'>'+labels[s].toUpperCase()+'</option>').join("");
   const paymentHtml=["pending","paid","failed","refunded"].map(s=>'<option value="'+s+'" '+(o.payment_status===s?"selected":"")+'>'+s.toUpperCase()+'</option>').join("");
   return '<article class="order"><div class="order-head"><div><h3>'+esc(o.order_number)+'</h3><div class="muted">'+new Date(o.created_at).toLocaleString("en-IN")+'</div></div><b>'+money(o.total_amount)+'</b></div>'+
