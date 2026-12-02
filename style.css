@@ -760,7 +760,6 @@ footer { padding:50px 20px 35px; }
 .footer-column a{font-size:11px;color:#c1d4c6}
 .footer-column p{font-size:11px;color:#b5c8ba;line-height:1.7}
 .footer-bottom{max-width:1200px;margin:0 auto;padding-top:18px;border-top:1px solid #ffffff24;display:flex;justify-content:space-between;gap:15px;color:#b8cbbd;font-size:10px}
-.site-footer .disclosure{max-width:1200px;margin:13px auto 0;color:#92ab99;font-size:9px;text-align:left}
 @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.navbar{padding:0 5%}.navbar nav{gap:18px}}
 @media(max-width:768px){
  .announcement-bar{padding:7px 5%;font-size:8px}.announcement-bar span:first-child{display:none}
