@@ -481,7 +481,19 @@ function renderCardCartControl(container, product) {
     confirm.textContent = "ADD";
     confirm.onclick = () => {
         const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
-        setCartProductQuantity(product, chosen, true);
+        const previousQuantity = getCartProductQuantity(product.id);
+        setCartProductQuantity(product, chosen);
+        const addedQuantity = Math.max(0, Number(chosen) - Number(previousQuantity));
+        if (addedQuantity > 0 && typeof window.fbq === "function") {
+            window.fbq("track", "AddToCart", {
+                content_ids: [String(product.id)],
+                content_name: product.name,
+                content_type: "product",
+                contents: [{id: String(product.id), quantity: addedQuantity}],
+                value: (Number(product.price) || 0) * addedQuantity,
+                currency: "INR"
+            });
+        }
         delete pendingCardQuantities[String(product.id)];
         document.querySelectorAll(".cart-quantity-control").forEach(control => {
             if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
@@ -516,19 +528,7 @@ function setCartProductQuantity(product, quantity, forceTrack = false) {
     }
     saveMivqoCart(cart);
 
-    // Track only successful additions/increases, not removals or decreases.
-    const addedQuantity = nextQuantity - previousQuantity;
-    if (addedQuantity > 0 || forceTrack) {
-        const trackedQuantity = addedQuantity > 0 ? addedQuantity : nextQuantity;
-        trackMetaStandardEvent("AddToCart", {
-            content_ids: [String(product.id)],
-            content_name: product.name,
-            content_type: "product",
-            contents: [{id: String(product.id), quantity: trackedQuantity}],
-            value: (Number(product.price) || 0) * trackedQuantity,
-            currency: "INR"
-        });
-    }
+
 }
 
 function changeCartQuantity(product, delta) {
