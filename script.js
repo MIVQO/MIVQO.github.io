@@ -481,26 +481,9 @@ function renderCardCartControl(container, product) {
     confirm.textContent = "ADD";
     confirm.onclick = () => {
         const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
-        const previousQuantity = getCartProductQuantity(product.id);
         setCartProductQuantity(product, chosen);
 
-        // Send the standard Meta AddToCart event whenever the customer confirms ADD.
-        // Use the positive quantity added; on an unchanged existing quantity, report the
-        // confirmed quantity so the button action is still measurable during testing.
-        const addedQuantity = Math.max(1, Number(chosen) - Number(previousQuantity));
-        if (typeof window.fbq === "function") {
-            trackMetaStandardEvent("AddToCart", {
-                content_ids: [String(product.id)],
-                content_name: product.name,
-                content_type: "product",
-                contents: [{id: String(product.id), quantity: addedQuantity}],
-                value: (Number(product.price) || 0) * addedQuantity,
-                currency: "INR"
-            });
-            console.log("[MIVQO Meta] AddToCart sent", product.id, addedQuantity);
-        } else {
-            console.error("[MIVQO Meta] fbq is not available; AddToCart was not sent.");
-        }
+        // AddToCart is tracked by the delegated click listener below.
         delete pendingCardQuantities[String(product.id)];
         document.querySelectorAll(".cart-quantity-control").forEach(control => {
             if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
@@ -549,6 +532,32 @@ function changeCartQuantity(product, delta) {
 function addToCart(product) {
     changeCartQuantity(product, 1);
 }
+
+
+// Reliable delegated Meta Pixel tracking for dynamically rendered cart buttons.
+// Capture phase ensures this still runs when the button is rebuilt by its own handler.
+document.addEventListener("click", function(event) {
+    const button = event.target && event.target.closest
+        ? event.target.closest(".confirm-cart-btn")
+        : null;
+    if (!button || typeof window.fbq !== "function") return;
+
+    const card = button.closest(".product-card");
+    const cardId = card && card.id ? card.id.replace(/^product-/, "") : "";
+    const product = products.find(item => String(item.id) === String(cardId));
+    if (!product || product.type !== "own") return;
+
+    const quantity = Math.max(1, Number(pendingCardQuantities[String(product.id)]?.quantity) || 1);
+    window.fbq("track", "AddToCart", {
+        content_ids: [String(product.id)],
+        content_name: product.name,
+        content_type: "product",
+        contents: [{id: String(product.id), quantity}],
+        value: (Number(product.price) || 0) * quantity,
+        currency: "INR"
+    });
+    console.info("[MIVQO Meta] AddToCart dispatched", product.id, quantity);
+}, true);
 
 document.addEventListener("DOMContentLoaded", updateCartCount);
 updateCartCount();
