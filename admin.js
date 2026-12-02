@@ -385,7 +385,40 @@ async function loadAdminProducts() {
     });
 }
 
-// IMAGE UPLOAD
+// IMAGE OPTIMIZATION + PARALLEL UPLOAD
+async function optimizeProductImage(file) {
+    // Keep already-small images unchanged to avoid unnecessary processing.
+    if (file.size <= 350 * 1024) return file;
+
+    try {
+        const bitmap = await createImageBitmap(file);
+        const maxDimension = 1600;
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { alpha: true });
+        context.drawImage(bitmap, 0, 0, width, height);
+        bitmap.close();
+
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, "image/webp", 0.82)
+        );
+        if (!blob || blob.size >= file.size) return file;
+
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        return new File([blob], baseName + ".webp", {
+            type: "image/webp",
+            lastModified: Date.now()
+        });
+    } catch (error) {
+        console.warn("Image optimization skipped:", error);
+        return file;
+    }
+}
+
 async function uploadImage(file) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const filePath = `${Date.now()}-${crypto.randomUUID()}-${safeName}`;
@@ -393,7 +426,7 @@ async function uploadImage(file) {
     const { error } = await supabaseClient.storage
         .from("product-images")
         .upload(filePath, file, {
-            cacheControl: "3600",
+            cacheControl: "31536000",
             contentType: file.type,
             upsert: false
         });
@@ -536,8 +569,20 @@ $("productForm").addEventListener("submit", async event => {
                 if (file.size > 5 * 1024 * 1024) {
                     throw new Error("Each image must be 5 MB or smaller.");
                 }
-                imageUrls.push(await uploadImage(file));
             }
+
+            showStatus("Optimizing images...");
+            const optimizedFiles = await Promise.all(files.map(optimizeProductImage));
+            let uploadedCount = 0;
+            const uploadedUrls = new Array(optimizedFiles.length);
+
+            showStatus(`Uploading 0/${optimizedFiles.length} images...`);
+            await Promise.all(optimizedFiles.map(async (file, index) => {
+                uploadedUrls[index] = await uploadImage(file);
+                uploadedCount += 1;
+                showStatus(`Uploading ${uploadedCount}/${optimizedFiles.length} images...`);
+            }));
+            imageUrls = uploadedUrls;
         }
 
         const product = {
