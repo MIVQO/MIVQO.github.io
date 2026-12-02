@@ -9,7 +9,16 @@
   <meta name="description" content="Discover quality products at MIVQO.">
   <meta name="robots" content="index, follow">
 
-  <link rel="canonical" href="https://mivqo.github.io/product.html">
+  <link rel="canonical" id="productCanonical" href="https://mivqo.github.io/product.html">
+<script>
+(function () {
+  const productId = new URLSearchParams(window.location.search).get("id");
+  if (productId) {
+    const link = document.getElementById("productCanonical");
+    if (link) link.href = "https://mivqo.github.io/product.html?id=" + encodeURIComponent(productId);
+  }
+})();
+</script>
 
   <script>
     // If a customer opens a shared product link directly (for example from WhatsApp),
@@ -780,6 +789,33 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 
         const product = data;
         currentProduct = product;
+
+        // Add structured Product data for search engines after the product record loads.
+        const productSchema = {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "name": product.seo_title || product.name,
+          "description": product.seo_description || product.description || "Discover this product at MIVQO.",
+          "image": Array.isArray(product.image_urls) && product.image_urls.length ? product.image_urls : (product.image_url ? [product.image_url] : []),
+          "sku": String(product.id),
+          "brand": { "@type": "Brand", "name": "MIVQO" },
+          "offers": {
+            "@type": "Offer",
+            "url": "https://mivqo.github.io/product.html?id=" + encodeURIComponent(product.id),
+            "priceCurrency": "INR",
+            "price": String(Number(product.price) || 0),
+            "availability": "https://schema.org/InStock",
+            "itemCondition": "https://schema.org/NewCondition"
+          }
+        };
+        let schemaTag = document.getElementById("mivqoProductSchema");
+        if (!schemaTag) {
+          schemaTag = document.createElement("script");
+          schemaTag.type = "application/ld+json";
+          schemaTag.id = "mivqoProductSchema";
+          document.head.appendChild(schemaTag);
+        }
+        schemaTag.textContent = JSON.stringify(productSchema);
 
         trackProductVisit(product.id);
         // META PIXEL - VIEW CONTENT EVENT
