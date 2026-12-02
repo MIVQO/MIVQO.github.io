@@ -72,8 +72,11 @@ function renderOrderCards(){
  $("ordersList").innerHTML=list.map(o=>{
   const id=esc(o.id),link=trackingUrl(o);
   const phone=String(o.customer_phone||"").split("").filter(ch=>ch>="0"&&ch<="9").join("");
+  const waPhone=phone.length===10?"91"+phone:phone;
   const msg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" is confirmed. Track it here: "+link;
-  const wa="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
+  const wa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(msg);
+  const deliveryMsg="Hello "+o.customer_name+"! Your MIVQO order "+o.order_number+" has been delivered successfully. Thank you for shopping with MIVQO!\n\nYou have a 6-day return window from the delivery date. If you wish to return the product, submit your return request within 6 days using this link:\n"+link+"\n\nEnter your Order ID and registered mobile number to submit the request. After 6 days, the return period will expire.\n\nMIVQO – More Than Just Shopping";
+  const deliveryWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(deliveryMsg);
   const itemHtml=(o.items||[]).map(i=>'<div class="order-item-line"><b>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity)+'</b><div class="order-item-variants"><span>Size: <strong>'+(i.size?esc(i.size):"—") +'</strong></span><span>Colour: <strong>'+(i.color?esc(i.color):"—") +'</strong></span></div><div class="muted">'+money(Number(i.unit_price||i.price||0)*Number(i.quantity||0))+'</div></div>').join("");
   const statusHtml=statusOptions.map(s=>'<option value="'+s+'" '+(o.order_status===s?"selected":"")+'>'+labels[s].toUpperCase()+'</option>').join("");
   const paymentHtml=["pending","paid","failed","refunded"].map(s=>'<option value="'+s+'" '+(o.payment_status===s?"selected":"")+'>'+s.toUpperCase()+'</option>').join("");
@@ -89,7 +92,9 @@ function renderOrderCards(){
    '<button class="btn" data-save="'+id+'">Save update</button> <span class="muted" id="msg-'+id+'"></span>'+
    '<div class="trackbox"><b>Customer tracking link</b><br><a href="'+link+'" target="_blank">'+link+'</a>'+
    '<p class="muted">Share this link with the customer. They can enter their mobile number to view the order status.</p>'+
-   '<button class="btn gray" data-copy="'+encodeURIComponent(link)+'">Copy Link</button> <a class="btn" target="_blank" href="'+wa+'">Send on WhatsApp ↗</a></div></article>';
+   '<button class="btn gray" data-copy="'+encodeURIComponent(link)+'">Copy Link</button> <a class="btn" target="_blank" href="'+wa+'">Send on WhatsApp ↗</a>'+
+   (o.order_status==="delivered"?'<a class="btn" style="background:#16834a;margin:8px 0 0" target="_blank" rel="noopener" href="'+deliveryWa+'">Send Delivery & Return Message ↗</a>':'')+
+   '</div></article>';
  }).join("");
  $("ordersList").querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>saveOrder(b.dataset.save));
  $("ordersList").querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
