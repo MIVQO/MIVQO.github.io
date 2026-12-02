@@ -481,7 +481,7 @@ function renderCardCartControl(container, product) {
     confirm.textContent = "ADD";
     confirm.onclick = () => {
         const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
-        setCartProductQuantity(product, chosen);
+        setCartProductQuantity(product, chosen, true);
         delete pendingCardQuantities[String(product.id)];
         document.querySelectorAll(".cart-quantity-control").forEach(control => {
             if (control.dataset.productId === String(product.id)) renderCardCartControl(control, product);
@@ -501,7 +501,7 @@ function renderCardCartControl(container, product) {
     container.append(minus, value, plus, confirm, cancel);
 }
 
-function setCartProductQuantity(product, quantity) {
+function setCartProductQuantity(product, quantity, forceTrack = false) {
     if (!product || product.type !== "own") return;
     const cart = getMivqoCart();
     const index = cart.findIndex(entry => String(entry.id) === String(product.id));
@@ -518,13 +518,14 @@ function setCartProductQuantity(product, quantity) {
 
     // Track only successful additions/increases, not removals or decreases.
     const addedQuantity = nextQuantity - previousQuantity;
-    if (addedQuantity > 0) {
+    if (addedQuantity > 0 || forceTrack) {
+        const trackedQuantity = addedQuantity > 0 ? addedQuantity : nextQuantity;
         trackMetaStandardEvent("AddToCart", {
             content_ids: [String(product.id)],
             content_name: product.name,
             content_type: "product",
-            contents: [{id: String(product.id), quantity: addedQuantity}],
-            value: (Number(product.price) || 0) * addedQuantity,
+            contents: [{id: String(product.id), quantity: trackedQuantity}],
+            value: (Number(product.price) || 0) * trackedQuantity,
             currency: "INR"
         });
     }
