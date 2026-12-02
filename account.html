@@ -17,7 +17,7 @@ h1{margin:0 0 8px;font-size:28px}.muted{color:#718075;font-size:14px;line-height
 .steps{display:flex;gap:5px;margin:16px 0}.step{flex:1;height:6px;border-radius:9px;background:#e8eee9}.step.done{background:#16834a}
 .items{background:#f7faf7;padding:13px;border-radius:9px;margin:12px 0;line-height:1.8}.row{display:flex;justify-content:space-between;gap:12px;margin:9px 0}.hidden{display:none!important}
 @media(max-width:520px){.panel{padding:19px}main{margin:25px auto}h1{font-size:24px}}
-</style>
+.return-box{margin:16px 0;padding:16px;border:1px solid #cfe5d3;background:#f3faf4;border-radius:11px}.return-box b{color:#14733f}.return-box label{display:block;font-size:13px;font-weight:700;margin:12px 0 7px}.return-box textarea{width:100%;min-height:82px;padding:11px;border:1px solid #d5e2d8;border-radius:8px;font:inherit;resize:vertical}.return-box .btn{margin-top:10px}.return-expired{margin:16px 0;padding:14px;border:1px solid #f0d6a2;background:#fff8e9;color:#805500;border-radius:10px;font-size:13px;font-weight:700}</style>
 </head>
 <body>
 <header><a class="brand" href="index.html">MIVQO</a><a href="index.html">Continue Shopping</a></header>
@@ -48,8 +48,34 @@ function renderOrder(o){
  const status=o.order_status||"new",idx=statuses.indexOf(status),terminal=["cancelled","return_requested","returned"].includes(status)||o.payment_status==="refunded";
  const steps=terminal?'<p><span class="status">'+esc(labels[status]||"Order update").toUpperCase()+'</span></p>':'<div class="steps">'+statuses.map((s,i)=>'<span class="step '+(idx>=0&&i<=idx?"done":"")+'" title="'+esc(labels[s])+'"></span>').join("")+'</div>';
  const items=Array.isArray(o.items)?o.items.map(i=>'<div>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity||1)+(i.size?' · Size: '+esc(i.size):'')+(i.color?' · Colour: '+esc(i.color):'')+'</div>').join(""):'Order items unavailable';
- $("result").innerHTML='<article class="order"><div class="row"><b>Order '+esc(o.order_number)+'</b><span class="status">'+esc(labels[status]||status).toUpperCase()+'</span></div>'+steps+'<h3>'+esc(labels[status]||status)+'</h3>'+(o.tracking_note?'<div class="items"><b>Latest update</b><br>'+esc(o.tracking_note)+'</div>':'')+'<h3>Order Items</h3><div class="items">'+items+'</div><div class="row"><span>Subtotal</span><b>'+money(o.subtotal)+'</b></div><div class="row"><span>Delivery</span><b>'+money(o.delivery_charge)+'</b></div><div class="row"><span>Total</span><b>'+money(o.total_amount)+'</b></div><p class="muted">Payment method: '+esc((o.payment_method||"").replaceAll("_"," ").toUpperCase())+'<br>Payment status: '+esc((o.payment_status||"").toUpperCase())+'<br>Order date: '+new Date(o.created_at).toLocaleString("en-IN")+'</p></article>';
+ let returnHtml="";
+ if(o.return_requested_at){
+   returnHtml='<div class="return-box"><b>Return request submitted</b><p class="muted">Your request is received by MIVQO. Our team will review it and contact you.</p>'+(o.return_reason?'<p class="muted"><b>Reason:</b> '+esc(o.return_reason)+'</p>':'')+'</div>';
+ } else if(status==="delivered" && o.delivered_at){
+   const expiry=new Date(new Date(o.delivered_at).getTime()+6*24*60*60*1000);
+   if(Date.now()<=expiry.getTime()){
+     returnHtml='<div class="return-box"><b>6-Day Return Window</b><p class="muted">Return request available until '+expiry.toLocaleString("en-IN")+'.</p><form id="returnForm"><label for="returnReason">Why do you want to return this order?</label><textarea id="returnReason" minlength="5" maxlength="1000" required placeholder="Please tell us the reason"></textarea><button class="btn" id="returnBtn" type="submit">Request Return</button><p id="returnMessage" class="muted" role="status"></p></form></div>';
+   } else {
+     returnHtml='<div class="return-expired">Return Period Expired · The 6-day return window has ended.</div>';
+   }
+ } else if(status==="delivered"){
+   returnHtml='<div class="return-expired">Return request is unavailable for this order. Please contact MIVQO support.</div>';
+ }
+ $("result").innerHTML='<article class="order"><div class="row"><b>Order '+esc(o.order_number)+'</b><span class="status">'+esc(labels[status]||status).toUpperCase()+'</span></div>'+steps+'<h3>'+esc(labels[status]||status)+'</h3>'+(o.tracking_note?'<div class="items"><b>Latest update</b><br>'+esc(o.tracking_note)+'</div>':'')+'<h3>Order Items</h3><div class="items">'+items+'</div>'+returnHtml+'<div class="row"><span>Subtotal</span><b>'+money(o.subtotal)+'</b></div><div class="row"><span>Delivery</span><b>'+money(o.delivery_charge)+'</b></div><div class="row"><span>Total</span><b>'+money(o.total_amount)+'</b></div><p class="muted">Payment method: '+esc((o.payment_method||"").replaceAll("_"," ").toUpperCase())+'<br>Payment status: '+esc((o.payment_status||"").toUpperCase())+'<br>Order date: '+new Date(o.created_at).toLocaleString("en-IN")+(o.delivered_at?'<br>Delivered: '+new Date(o.delivered_at).toLocaleString("en-IN"):'')+'</p></article>';
  $("result").classList.remove("hidden");
+ const form=$("returnForm");
+ if(form) form.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const btn=$("returnBtn"),msg=$("returnMessage");
+   btn.disabled=true;btn.textContent="Submitting…";msg.textContent="Please wait…";
+   try{
+     const {data,error}=await db.rpc("request_mivqo_return",{p_order_number:o.order_number,p_phone:$("phone").value.replace(/\D/g,"").length===10?"+91"+$("phone").value.replace(/\D/g,""):$("phone").value.trim(),p_reason:$("returnReason").value.trim()});
+     if(error)throw error;
+     msg.className="success";msg.textContent=data?.message||"Your return request has been submitted.";
+     const {data:updated,error:trackError}=await db.rpc("get_mivqo_order_tracking",{p_order_number:$("orderId").value.trim(),p_phone:$("phone").value.replace(/\D/g,"").length===10?"+91"+$("phone").value.replace(/\D/g,""):$("phone").value.trim()});
+     if(!trackError&&updated)renderOrder(updated);
+   }catch(err){msg.className="error";msg.textContent=err.message||"Unable to submit return request. Please try again.";btn.disabled=false;btn.textContent="Request Return";}
+ });
 }
 $("trackForm").addEventListener("submit",async e=>{
  e.preventDefault();$("result").classList.add("hidden");$("result").innerHTML="";
