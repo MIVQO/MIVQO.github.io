@@ -86,7 +86,7 @@ async function loadProducts() {
     try {
         const { data, error } = await supabaseClient
             .from("products")
-            .select("id,name,price,image_url,description,product_type,affiliate_url,category,seo_title,seo_description,seo_keywords,image_alt")
+            .select("id,name,price,image_url,description,product_type,category,seo_title,seo_description,seo_keywords,image_alt")
             .eq("is_active", true)
             .order("created_at", { ascending: false });
 
@@ -100,7 +100,6 @@ async function loadProducts() {
                 "https://placehold.co/600x450/f1f8f2/16834a?text=MIVQO",
             description: item.description || "",
             type: item.product_type,
-            link: item.affiliate_url || "",
             category: item.category || "",
             seoTitle: item.seo_title || "",
             seoDescription: item.seo_description || "",
@@ -352,22 +351,7 @@ function showProductDetails(id) {
     `;
 
     buy.onclick = () => {
-        if (product.type === "own") {
-            showCheckoutForm(product);
-        } else {
-            if (!product.link) {
-                alert("Affiliate link is not available.");
-                return;
-            }
-
-            trackMetaCustomEvent("AffiliateOutboundClick", {
-                content_ids: [String(product.id)],
-                content_name: product.name,
-                content_type: "product",
-                destination: "affiliate"
-            });
-            window.open(product.link, "_blank", "noopener,noreferrer");
-        }
+        showCheckoutForm(product);
     };
 
     panel.append(close, img, title, price, description, pageLink, buy);
