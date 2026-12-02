@@ -168,17 +168,7 @@
       .buy { width: 100%; }
     }
 
-    .affiliate-disclosure {
-      margin-top: 14px;
-      padding: 10px 12px;
-      border-radius: 7px;
-      background: #f3f8f4;
-      color: #657168;
-      font-size: 12px;
-      line-height: 1.55;
-    }
-
-    #message {
+#message {
       text-align: center;
       padding: 60px 15px;
       line-height: 1.7;
@@ -353,7 +343,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
 .perk{display:flex;align-items:flex-start;gap:10px;color:#48564c;font-size:13px;line-height:1.5}.perk-mark{display:inline-flex;flex:0 0 23px;width:23px;height:23px;align-items:center;justify-content:center;border-radius:50%;background:#e8f5eb;color:#16834a;font-weight:800}
 .buy,.add-cart{width:100%;min-height:52px;margin:8px 0 0;border-radius:10px;font-size:15px;transition:transform .2s,background .2s}.buy{background:#16834a;box-shadow:0 8px 18px rgba(22,131,74,.18)}.buy:hover{background:#116b3c;transform:translateY(-1px)}
 .add-cart{margin-left:0;color:#16834a;border:1px solid #b9d8c2;background:#fff}.add-cart:hover{background:#f0f8f2}
-.back{margin-top:23px;color:#52645a;font-size:13px}.affiliate-disclosure{margin:17px 0 6px;padding:13px 15px;border:1px solid #e2eee5;background:#f4faf5;color:#5b6c60;font-size:12px}
+.back{margin-top:23px;color:#52645a;font-size:13px}
 .product-footnote{margin:18px 0 0;color:#87938a;font-size:11px;line-height:1.6}#message{max-width:650px;margin:60px auto;padding:50px 24px;border-radius:18px;background:white;box-shadow:0 10px 35px #00000008}
 @media(max-width:700px){header{padding:14px 5%}main{margin:20px auto 45px;padding:0 14px}.product{grid-template-columns:1fr;gap:25px;padding:16px;border-radius:17px}.product-gallery{padding:12px}.product img{height:min(88vw,390px)}h1{font-size:27px}.price{font-size:29px}.product-perks{margin:18px 0}.buy,.add-cart{width:100%;margin:8px 0 0}}
 @media(min-width:701px){.product-gallery{position:sticky;top:100px}}
@@ -527,10 +517,6 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
           <div class="perk"><span class="perk-mark">✓</span><span>Delivery details and charges confirmed before order confirmation</span></div>
           <div class="perk"><span class="perk-mark">✓</span><span>Need help? Contact us through WhatsApp</span></div>
         </div>
-
-        <p class="affiliate-disclosure" id="affiliateDisclosure" hidden>
-          This is an affiliate product. MIVQO may earn a commission if you purchase through this link, at no extra cost to you. Purchase and delivery are handled by the linked seller.
-        </p>
 
         <div class="buy-quantity-row" id="buyQuantityRow">
           <label for="buyQuantity">Quantity</label>
@@ -786,6 +772,11 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
           return;
         }
 
+        if (data.product_type !== "own") {
+          message.textContent = "This product is unavailable.";
+          return;
+        }
+
         const product = data;
         currentProduct = product;
 
@@ -927,80 +918,42 @@ if (typeof fbq === "function") {
         }
 
 
-        // BUY BUTTON
-
+        // BUY BUTTON — direct MIVQO checkout
         const buyButton = document.getElementById("buyButton");
         const addCartControl = document.getElementById("addCartControl");
-        const affiliateDisclosure = document.getElementById("affiliateDisclosure");
-        affiliateDisclosure.hidden = product.product_type !== "affiliate";
-        addCartControl.hidden = product.product_type !== "own";
+        addCartControl.hidden = false;
         renderProductCartControl();
-
-        if (
-          product.product_type === "affiliate" &&
-          product.affiliate_url
-        ) {
-
-          buyButton.textContent = "Buy Now";
-
-          buyButton.onclick = () => {
-            if (typeof fbq === "function") {
-              fbq("trackCustom", "AffiliateOutboundClick", {
-                content_ids: [String(product.id)],
-                content_name: product.name,
-                content_type: "product",
-                destination: "affiliate"
-              });
-            }
-            window.open(
-              product.affiliate_url,
-              "_blank",
-              "noopener,noreferrer"
-            );
-          };
-
-        } else {
-
-          buyButton.textContent = "Buy Now";
-
-          buyButton.onclick = () => {
-            const variants = product.variants || {};
-            const sizes = Array.isArray(variants.sizes) ? variants.sizes : [];
-            const colors = Array.isArray(variants.colors) ? variants.colors : [];
-            const size = selectedSize;
-            const color = selectedColor;
-            const missingSize = sizes.length > 0 && !size;
-            const missingColor = colors.length > 0 && !color;
-            if (missingSize || missingColor) {
-              let warning = "Please select ";
-              if (missingSize && missingColor) warning += "a size and a colour";
-              else if (missingSize) warning += "a size";
-              else warning += "a colour";
-              warning += " before continuing.";
-
-              const hint = document.getElementById("variantHint");
-              hint.textContent = warning;
-              hint.classList.add("error");
-              window.alert(warning);
-
-              if (missingSize) sizeOptions.querySelector(".variant-option")?.focus();
-              else colorOptions.querySelector(".variant-option")?.focus();
-              return;
-            }
-            // Persist the selected variants as a fallback as well as passing them in the URL.
-            const variantSelection = { size: size || "", color: color || "" };
-            try {
-              sessionStorage.setItem("mivqo_variant_" + product.id, JSON.stringify(variantSelection));
-            } catch (_) {}
-            const buyQuantity = Math.max(1, Math.min(99, Number(document.getElementById("buyQuantity")?.value) || 1));
-            const params = new URLSearchParams({product: product.id, quantity: String(buyQuantity)});
-            if (size) params.set("size", size);
-            if (color) params.set("color", color);
-            window.location.href = "checkout.html?" + params.toString();
-          };
-
-        }
-
+        buyButton.textContent = "Buy Now";
+        buyButton.onclick = () => {
+          const variants = product.variants || {};
+          const sizes = Array.isArray(variants.sizes) ? variants.sizes : [];
+          const colors = Array.isArray(variants.colors) ? variants.colors : [];
+          const size = selectedSize;
+          const color = selectedColor;
+          const missingSize = sizes.length > 0 && !size;
+          const missingColor = colors.length > 0 && !color;
+          if (missingSize || missingColor) {
+            let warning = "Please select ";
+            if (missingSize && missingColor) warning += "a size and a colour";
+            else if (missingSize) warning += "a size";
+            else warning += "a colour";
+            warning += " before continuing.";
+            const hint = document.getElementById("variantHint");
+            hint.textContent = warning;
+            hint.classList.add("error");
+            window.alert(warning);
+            if (missingSize) sizeOptions.querySelector(".variant-option")?.focus();
+            else colorOptions.querySelector(".variant-option")?.focus();
+            return;
+          }
+          const variantSelection = { size: size || "", color: color || "" };
+          try { sessionStorage.setItem("mivqo_variant_" + product.id, JSON.stringify(variantSelection)); } catch (_) {}
+          const buyQuantity = Math.max(1, Math.min(99, Number(document.getElementById("buyQuantity")?.value) || 1));
+          const params = new URLSearchParams({product: product.id, quantity: String(buyQuantity)});
+          if (size) params.set("size", size);
+          if (color) params.set("color", color);
+          window.location.href = "checkout.html?" + params.toString();
+        };
 
         // PRODUCT STRUCTURED DATA
 
