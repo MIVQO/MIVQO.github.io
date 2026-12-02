@@ -505,14 +505,29 @@ function setCartProductQuantity(product, quantity) {
     if (!product || product.type !== "own") return;
     const cart = getMivqoCart();
     const index = cart.findIndex(entry => String(entry.id) === String(product.id));
-    if (quantity < 1) {
+    const previousQuantity = index >= 0 ? Number(cart[index].quantity || 0) : 0;
+    const nextQuantity = Math.max(0, Math.min(99, Number(quantity) || 0));
+    if (nextQuantity < 1) {
         if (index >= 0) cart.splice(index, 1);
     } else if (index >= 0) {
-        cart[index].quantity = Math.min(99, quantity);
+        cart[index].quantity = nextQuantity;
     } else {
-        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:Math.min(99, quantity)});
+        cart.push({id:product.id,name:product.name,price:Number(product.price),image:product.image,quantity:nextQuantity});
     }
     saveMivqoCart(cart);
+
+    // Track only successful additions/increases, not removals or decreases.
+    const addedQuantity = nextQuantity - previousQuantity;
+    if (addedQuantity > 0) {
+        trackMetaStandardEvent("AddToCart", {
+            content_ids: [String(product.id)],
+            content_name: product.name,
+            content_type: "product",
+            contents: [{id: String(product.id), quantity: addedQuantity}],
+            value: (Number(product.price) || 0) * addedQuantity,
+            currency: "INR"
+        });
+    }
 }
 
 function changeCartQuantity(product, delta) {
