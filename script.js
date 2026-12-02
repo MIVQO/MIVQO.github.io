@@ -240,7 +240,11 @@ function renderProducts(list) {
             window.location.href = getProductURL(product.id);
         };
 
-        info.append(name, price, button);
+        const returnInfo = document.createElement("div");
+        returnInfo.textContent = "✓ 6 Days Return Available";
+        returnInfo.style.cssText = "margin:8px 0 12px;color:#16834a;font-size:12px;font-weight:700;";
+
+        info.append(name, price, returnInfo, button);
 
         card.append(img, info);
 
