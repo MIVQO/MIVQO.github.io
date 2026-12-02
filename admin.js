@@ -408,6 +408,7 @@ async function uploadImage(file) {
 }
 
 let editingImageUrls = [];
+let selectedImageFiles = [];
 
 function renderImagePreviews(urls) {
     const preview = $("imagePreview");
@@ -415,22 +416,77 @@ function renderImagePreviews(urls) {
 
     (urls || []).forEach((url, index) => {
         const item = document.createElement("div");
-        item.className = "image-preview-item";
+        item.className = "image-preview-item" + (index === 0 ? " is-main" : "");
 
         const img = document.createElement("img");
         img.src = url;
         img.alt = `Product image ${index + 1}`;
 
+        if (index === 0) {
+            const label = document.createElement("span");
+            label.className = "main-image-label";
+            label.textContent = "MAIN IMAGE";
+            item.appendChild(label);
+        }
+
         const remove = document.createElement("button");
         remove.type = "button";
+        remove.className = "remove-image";
         remove.textContent = "×";
         remove.title = "Remove image";
         remove.onclick = () => {
             editingImageUrls.splice(index, 1);
             renderImagePreviews(editingImageUrls);
         };
+        item.appendChild(img);
 
-        item.append(img, remove);
+        if (index > 0) {
+            const makeMain = document.createElement("button");
+            makeMain.type = "button";
+            makeMain.className = "make-main-image";
+            makeMain.textContent = "Set as main";
+            makeMain.onclick = () => {
+                const [chosen] = editingImageUrls.splice(index, 1);
+                editingImageUrls.unshift(chosen);
+                renderImagePreviews(editingImageUrls);
+            };
+            item.appendChild(makeMain);
+        }
+
+        item.appendChild(remove);
+        preview.appendChild(item);
+    });
+}
+
+function renderSelectedFilePreviews(files) {
+    const preview = $("imagePreview");
+    preview.innerHTML = "";
+
+    files.forEach((file, index) => {
+        const item = document.createElement("div");
+        item.className = "image-preview-item" + (index === 0 ? " is-main" : "");
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        img.alt = `Selected image ${index + 1}`;
+        item.appendChild(img);
+
+        if (index === 0) {
+            const label = document.createElement("span");
+            label.className = "main-image-label";
+            label.textContent = "MAIN IMAGE";
+            item.appendChild(label);
+        } else {
+            const makeMain = document.createElement("button");
+            makeMain.type = "button";
+            makeMain.className = "make-main-image";
+            makeMain.textContent = "Set as main";
+            makeMain.onclick = () => {
+                const [chosen] = selectedImageFiles.splice(index, 1);
+                selectedImageFiles.unshift(chosen);
+                renderSelectedFilePreviews(selectedImageFiles);
+            };
+            item.appendChild(makeMain);
+        }
         preview.appendChild(item);
     });
 }
@@ -439,24 +495,17 @@ $("productImages").addEventListener("change", () => {
     const files = Array.from($("productImages").files || []);
     if (files.length > 8) {
         $("productImages").value = "";
+        selectedImageFiles = [];
         showStatus("You can upload up to 8 images.", true);
         return;
     }
 
-    const urls = files.map(file => URL.createObjectURL(file));
-    const preview = $("imagePreview");
-    preview.innerHTML = "";
-    urls.forEach((url, index) => {
-        const item = document.createElement("div");
-        item.className = "image-preview-item";
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = `Selected image ${index + 1}`;
-        item.appendChild(img);
-        preview.appendChild(item);
-    });
+    selectedImageFiles = files;
+    if (files.length) renderSelectedFilePreviews(selectedImageFiles);
+    else renderImagePreviews(editingImageUrls);
+
     $("imageNote").textContent = files.length
-        ? `${files.length} image(s) selected. New images will replace the current gallery.`
+        ? `${files.length} image(s) selected. Tap “Set as main” to choose the first image. These images replace the current gallery.`
         : "Choose multiple images from your device.";
 });
 
@@ -470,7 +519,7 @@ $("productForm").addEventListener("submit", async event => {
 
     try {
         const id = $("productId").value;
-        const files = Array.from($("productImages").files || []);
+        const files = [...selectedImageFiles];
 
         if (files.length > 8) {
             throw new Error("You can upload up to 8 images.");
@@ -547,6 +596,7 @@ function editProduct(product) {
     $("imageAlt").value = product.image_alt || "";
 
     $("productImages").value = "";
+    selectedImageFiles = [];
     editingImageUrls = Array.isArray(product.image_urls) && product.image_urls.length
         ? [...product.image_urls]
         : (product.image_url ? [product.image_url] : []);
@@ -567,6 +617,7 @@ function resetForm() {
     $("productForm").reset();
     $("productId").value = "";
     editingImageUrls = [];
+    selectedImageFiles = [];
     $("imagePreview").innerHTML = "";
     $("imageNote").textContent = "Choose multiple images from your device.";
     $("formTitle").textContent = "Add New Product";
