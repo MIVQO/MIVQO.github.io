@@ -892,11 +892,10 @@ if (typeof fbq === "function") {
         image.alt = product.image_alt || product.name || "MIVQO Product";
         thumbnails.innerHTML = "";
 
-        // Four fixed thumbnail slots: show uploaded images where available,
-        // and repeat the primary upload if the product has only one image.
-        if (primaryImageUrl) {
-          Array.from({ length: 4 }, (_, index) => {
-            const selectedUrl = galleryUrls[index] || primaryImageUrl;
+        // Show thumbnail navigation only when the product has multiple images.
+        thumbnails.hidden = galleryUrls.length <= 1;
+        if (galleryUrls.length > 1) {
+          galleryUrls.forEach((selectedUrl, index) => {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "product-thumbnail" + (index === 0 ? " active" : "");
