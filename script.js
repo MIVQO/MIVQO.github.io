@@ -88,6 +88,7 @@ async function loadProducts() {
             .from("products")
             .select("id,name,price,image_url,description,product_type,category,seo_title,seo_description,seo_keywords,image_alt")
             .eq("is_active", true)
+            .eq("product_type", "own")
             .order("created_at", { ascending: false });
 
         if (error) throw error;
