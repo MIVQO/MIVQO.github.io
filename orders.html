@@ -80,7 +80,7 @@ function renderOrderCards(){
   return '<article class="order"><div class="order-head"><div><h3>'+esc(o.order_number)+'</h3><div class="muted">'+new Date(o.created_at).toLocaleString("en-IN")+'</div></div><b>'+money(o.total_amount)+'</b></div>'+
    '<div class="details"><div><b>Customer</b><br>'+esc(o.customer_name)+'<br><a href="tel:'+esc(o.customer_phone)+'">'+esc(o.customer_phone)+'</a></div>'+
    '<div><b>Delivery address</b><br>'+esc(o.address_line)+' '+esc(o.street)+'<br>'+esc(o.city)+', '+esc(o.district)+', '+esc(o.state)+' - '+esc(o.pincode)+'</div>'+
-   '<div><b>Payment</b><br>'+esc((o.payment_method||"").toUpperCase())+' · '+esc((o.payment_status||"").toUpperCase())+'</div>'+
+   '<div><b>Payment</b><br>'+esc((o.payment_method||"").toUpperCase())+' · '+esc((o.payment_status||"").toUpperCase())+'</div>'+\n   '<div><b>Return</b><br>'+(o.return_requested_at?'Requested: '+new Date(o.return_requested_at).toLocaleString("en-IN")+'<br>Reason: '+esc(o.return_reason||"Not provided"):(o.delivered_at?'Delivered: '+new Date(o.delivered_at).toLocaleString("en-IN")+'<br>6-day return window':"Not delivered yet"))+'</div>'+
    '<div><b>Items</b><div class="items">'+itemHtml+'</div></div></div>'+
    '<div class="actions"><div class="field"><label>Order status</label><select id="status-'+id+'">'+statusHtml+'</select></div>'+
    '<div class="field"><label>Payment status</label><select id="payment-'+id+'">'+paymentHtml+'</select></div>'+
