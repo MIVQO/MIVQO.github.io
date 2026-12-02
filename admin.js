@@ -314,6 +314,7 @@ async function loadAdminProducts() {
     const { data, error } = await supabaseClient
         .from("products")
         .select("*")
+        .eq("product_type", "own")
         .order("created_at", { ascending: false });
 
     if (error) {
