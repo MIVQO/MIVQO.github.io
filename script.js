@@ -483,9 +483,13 @@ function renderCardCartControl(container, product) {
         const chosen = pendingCardQuantities[String(product.id)]?.quantity || quantity;
         const previousQuantity = getCartProductQuantity(product.id);
         setCartProductQuantity(product, chosen);
-        const addedQuantity = Math.max(0, Number(chosen) - Number(previousQuantity));
-        if (addedQuantity > 0 && typeof window.fbq === "function") {
-            window.fbq("track", "AddToCart", {
+
+        // Send the standard Meta AddToCart event whenever the customer confirms ADD.
+        // Use the positive quantity added; on an unchanged existing quantity, report the
+        // confirmed quantity so the button action is still measurable during testing.
+        const addedQuantity = Math.max(1, Number(chosen) - Number(previousQuantity));
+        if (typeof window.fbq === "function") {
+            trackMetaStandardEvent("AddToCart", {
                 content_ids: [String(product.id)],
                 content_name: product.name,
                 content_type: "product",
@@ -493,6 +497,9 @@ function renderCardCartControl(container, product) {
                 value: (Number(product.price) || 0) * addedQuantity,
                 currency: "INR"
             });
+            console.log("[MIVQO Meta] AddToCart sent", product.id, addedQuantity);
+        } else {
+            console.error("[MIVQO Meta] fbq is not available; AddToCart was not sent.");
         }
         delete pendingCardQuantities[String(product.id)];
         document.querySelectorAll(".cart-quantity-control").forEach(control => {
