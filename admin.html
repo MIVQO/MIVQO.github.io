@@ -151,7 +151,7 @@
             height: 100%;
             object-fit: contain;
         }
-        .image-preview-item button {
+        .image-preview-item .remove-image {
             position: absolute;
             top: 4px;
             right: 4px;
@@ -162,6 +162,37 @@
             background: #c0392b;
             color: #fff;
             cursor: pointer;
+            z-index: 2;
+        }
+        .image-preview-item .make-main-image {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            width: calc(100% - 8px);
+            border: 0;
+            border-radius: 6px;
+            padding: 6px 3px;
+            background: rgba(20, 45, 28, .88);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .image-preview-item.is-main {
+            border: 2px solid #16834a;
+        }
+        .image-preview-item .main-image-label {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            z-index: 1;
+            background: #16834a;
+            color: #fff;
+            border-radius: 4px;
+            padding: 3px 5px;
+            font-size: 9px;
+            font-weight: 700;
         }
 
         /* VISITOR DASHBOARD */
@@ -504,7 +535,7 @@
                     >
 
                     <p id="imageNote">
-                        Select multiple images. The first image will be the main product image.
+                        Select up to 8 images, then tap “Set as main” on the image you want shown first.
                     </p>
                     <div id="imagePreview" class="image-preview-grid"></div>
 
