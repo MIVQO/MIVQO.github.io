@@ -690,7 +690,19 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
           else document.getElementById("colorOptions").querySelector(".variant-option")?.focus();
           return;
         }
-        setProductCartQuantity(currentProduct, pendingProductQuantity);
+        const confirmedQuantity = Math.max(1, Number(pendingProductQuantity) || 1);
+        if (typeof window.fbq === "function") {
+          window.fbq("track", "AddToCart", {
+            content_ids: [String(currentProduct.id)],
+            content_name: currentProduct.name,
+            content_type: "product",
+            contents: [{id: String(currentProduct.id), quantity: confirmedQuantity}],
+            value: (Number(currentProduct.price) || 0) * confirmedQuantity,
+            currency: "INR"
+          });
+          console.info("[MIVQO Meta] AddToCart dispatched from product page", currentProduct.id, confirmedQuantity);
+        }
+        setProductCartQuantity(currentProduct, confirmedQuantity);
         pendingProductQuantity = null;
         renderProductCartControl();
       };
