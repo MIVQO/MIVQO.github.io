@@ -495,8 +495,7 @@ $("productForm").addEventListener("submit", async event => {
             price: Number($("productPrice").value),
             category: $("productCategory").value,
             description: $("productDescription").value.trim(),
-            product_type: $("productType").value,
-            affiliate_url: $("affiliateLink").value.trim() || null,
+            product_type: "own",
             image_url: imageUrls[0] || null,
             image_urls: imageUrls,
             variants: {
@@ -511,10 +510,6 @@ $("productForm").addEventListener("submit", async event => {
         };
 
         if (!product.category) throw new Error("Please select a category.");
-        if (product.product_type === "affiliate" && !product.affiliate_url) {
-            throw new Error("Please enter the affiliate link.");
-        }
-
         let result;
         if (id) {
             result = await supabaseClient.from("products").update(product).eq("id", id);
@@ -542,10 +537,8 @@ function editProduct(product) {
     $("productPrice").value = product.price;
     $("productCategory").value = product.category || "";
     $("productDescription").value = product.description || "";
-    $("productType").value = product.product_type;
     $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
     $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
-    $("affiliateLink").value = product.affiliate_url || "";
 
     $("seoTitle").value = product.seo_title || "";
     $("seoDescription").value = product.seo_description || "";
