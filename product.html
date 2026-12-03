@@ -846,6 +846,7 @@ fbq('init', '1116796794514593');
 
         trackProductVisit(product.id);
         // META PIXEL - VIEW CONTENT EVENT
+        console.log("Pixel Event URL:", window.location.href);
 if (typeof fbq === "function") {
   fbq("track", "ViewContent", {
     content_ids: [String(product.id)],
