@@ -47,6 +47,8 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
+// Disable Meta automatic configuration; keep only events explicitly sent by MIVQO code.
+fbq('set', 'autoConfig', false, '1116796794514593');
 fbq('init', '1116796794514593');
 fbq('track', 'PageView');
 </script>
