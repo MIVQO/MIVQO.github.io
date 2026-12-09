@@ -133,15 +133,17 @@ src="https://www.facebook.com/tr?id=1116796794514593&ev=PageView&noscript=1"
                 <span class="search-icon" aria-hidden="true">⌕</span>
                 <input type="search" id="searchInput" placeholder="Search products or categories..." oninput="searchProducts()" aria-label="Search products">
             </label>
-            <div class="category-section">
+            <div class="category-toggle-row">
+                <button type="button" id="categoryToggle" class="category-toggle-btn" aria-expanded="false" aria-controls="categoryPanel" onclick="toggleCategoryPanel()">☷ Categories <span aria-hidden="true">＋</span></button>
+            </div>
+            <div class="category-section" id="categoryPanel" hidden>
                 <div class="category-heading"><h3>Shop by category</h3><span>FIND YOUR INTEREST</span></div>
                 <div class="category-filters" id="categoryFilters">
                     <button class="category-btn active" data-category="all" onclick="filterCategory('all')">All Products</button>
                 </div>
             </div>
             <div class="category-filters" id="subcategoryFilters" aria-label="Subcategories"></div>
-            <p id="categoryPrompt" class="category-prompt">Choose a category to explore its products.</p>
-            <div class="product-grid" id="productGrid" hidden><p>Loading products...</p></div>
+            <div class="product-grid" id="productGrid"><p>Loading products...</p></div>
             <div class="view-all"><button onclick="showAllProducts()">View all products <span>→</span></button></div>
         </section>
 
