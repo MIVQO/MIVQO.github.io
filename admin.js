@@ -165,20 +165,28 @@ async function loadCategories() {
         const name = document.createElement("strong"); name.textContent = category.name; identity.appendChild(name);
         const remove = document.createElement("button"); remove.className = "admin-btn danger"; remove.textContent = "Delete Category"; remove.onclick = () => deleteCategory(category);
         heading.append(identity, remove); group.appendChild(heading);
-        const imageTools = document.createElement("div"); imageTools.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;";
-        const imageInput = document.createElement("input"); imageInput.type = "file"; imageInput.accept = "image/jpeg,image/png,image/webp"; imageInput.style.cssText = "max-width:260px;margin:0;";
-        const updateImage = document.createElement("button"); updateImage.type = "button"; updateImage.className = "admin-btn secondary"; updateImage.textContent = "Update Image";
+        const imageTools = document.createElement("div"); imageTools.style.cssText = "display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0;";
+        const imageInput = document.createElement("input"); imageInput.type = "file"; imageInput.accept = "image/jpeg,image/png,image/webp"; imageInput.hidden = true;
+        const chooseImage = document.createElement("button"); chooseImage.type = "button"; chooseImage.className = "admin-btn secondary"; chooseImage.textContent = category.image_url ? "Change Image" : "＋ Add Image";
+        const imageFileName = document.createElement("small"); imageFileName.style.cssText = "color:#718077;font-size:12px;";
+        imageInput.addEventListener("change", () => {
+            const file = imageInput.files && imageInput.files[0];
+            imageFileName.textContent = file ? file.name : "";
+            if (file) chooseImage.textContent = "＋ Change Image";
+        });
+        chooseImage.onclick = () => imageInput.click();
+        const updateImage = document.createElement("button"); updateImage.type = "button"; updateImage.className = "admin-btn"; updateImage.textContent = "Save Image";
         updateImage.onclick = async () => {
-            const file = imageInput.files && imageInput.files[0]; if (!file) return alert("Choose a category image first.");
+            const file = imageInput.files && imageInput.files[0]; if (!file) return alert("First click Add Image and choose an image.");
             try { updateImage.disabled = true; updateImage.textContent = "Uploading...";
                 const url = await uploadImage(file);
                 const { error: updateError } = await supabaseClient.from("categories").update({image_url:url}).eq("id", category.id);
                 if (updateError) throw updateError;
-                showCategoryStatus("Category image updated."); await loadCategories();
+                showCategoryStatus("Category image updated successfully."); await loadCategories();
             } catch (error) { alert("Category image update failed: " + error.message); }
-            finally { updateImage.disabled = false; updateImage.textContent = "Update Image"; }
+            finally { updateImage.disabled = false; updateImage.textContent = "Save Image"; }
         };
-        imageTools.append(imageInput, updateImage); group.appendChild(imageTools);
+        imageTools.append(imageInput, chooseImage, updateImage, imageFileName); group.appendChild(imageTools);
         const childList = document.createElement("div"); childList.style.cssText = "margin:10px 0 0 14px;padding-left:14px;border-left:2px solid #dce9df;";
         const children = (subs || []).filter(item => String(item.category_id) === String(category.id));
         if (!children.length) { const empty = document.createElement("small"); empty.textContent = "No subcategories"; empty.style.color = "#888"; childList.appendChild(empty); }
