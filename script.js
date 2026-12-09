@@ -139,6 +139,20 @@ async function loadCategories() {
     }
     window.mivqoCategoryIds = Object.fromEntries(categories.map(c => [c.name, c.id]));
     window.mivqoSubcategories = subcategories;
+
+    // Always show an All Products option at the start of the category list.
+    const allCard = document.createElement("button");
+    allCard.type = "button";
+    allCard.className = "category-card" + (selectedCategory === "all" ? " active" : "");
+    allCard.dataset.category = "all";
+    allCard.setAttribute("aria-label", "Show all products");
+    const allName = document.createElement("span");
+    allName.className = "category-card-name";
+    allName.textContent = "All Products";
+    allCard.appendChild(allName);
+    allCard.onclick = () => filterCategory("all");
+    categoryFilters.appendChild(allCard);
+
     categories.forEach(category => {
         const card = document.createElement("button"); card.type = "button";
         card.className = "category-card" + (selectedCategory === category.name ? " active" : "");
