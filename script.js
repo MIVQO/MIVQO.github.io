@@ -121,70 +121,46 @@ async function loadProducts() {
     }
 }
 
-// LOAD CATEGORIES AS VISUAL COLLECTION CARDS
+// LOAD CATEGORIES — category cards stay visible; products appear after a category is selected.
 async function loadCategories() {
     if (!categoryFilters) return;
     categoryFilters.innerHTML = "";
     let categories = [], subcategories = [];
     try {
         const [cats, subs] = await Promise.all([
-            supabaseClient.from("categories").select("id,name").order("name"),
+            supabaseClient.from("categories").select("id,name,image_url").order("name"),
             supabaseClient.from("subcategories").select("category_id,name").order("name")
         ]);
         if (cats.error) throw cats.error;
-        categories = cats.data || [];
-        if (!subs.error) subcategories = subs.data || [];
+        categories = cats.data || []; if (!subs.error) subcategories = subs.data || [];
     } catch (error) {
         console.warn("Category loading fallback:", error);
         categories = [...new Set(products.map(p => p.category).filter(Boolean))].map(name => ({name}));
     }
     window.mivqoCategoryIds = Object.fromEntries(categories.map(c => [c.name, c.id]));
     window.mivqoSubcategories = subcategories;
-
-    const allCard = document.createElement("button");
-    allCard.type = "button";
-    allCard.className = "category-card category-card-all" + (selectedCategory === "all" ? " active" : "");
-    allCard.dataset.category = "all";
-    allCard.innerHTML = '<span class="category-card-art category-card-all-art"><span>✳</span></span><span class="category-card-name">All Products</span><span class="category-card-count">' + products.length + ' products</span>';
-    allCard.onclick = () => filterCategory("all");
-    categoryFilters.appendChild(allCard);
-
     categories.forEach(category => {
-        const categoryProducts = products.filter(p => p.category === category.name);
-        const card = document.createElement("button");
-        card.type = "button";
+        const card = document.createElement("button"); card.type = "button";
         card.className = "category-card" + (selectedCategory === category.name ? " active" : "");
-        card.dataset.category = category.name;
-        card.setAttribute("aria-label", "Shop " + category.name);
-        const art = document.createElement("span");
-        art.className = "category-card-art";
-        const image = categoryProducts.find(p => p.image)?.image;
-        if (image) {
-            const img = document.createElement("img");
-            img.src = image;
-            img.alt = "";
-            img.loading = "lazy";
-            img.onerror = () => { img.remove(); art.classList.add("category-card-art-fallback"); };
-            art.appendChild(img);
+        card.dataset.category = category.name; card.setAttribute("aria-label", "Open " + category.name);
+        const art = document.createElement("span"); art.className = "category-card-art";
+        if (category.image_url) {
+            const img = document.createElement("img"); img.src = category.image_url; img.alt = category.name; img.loading = "lazy";
+            img.onerror = () => { img.remove(); art.classList.add("category-card-art-fallback"); }; art.appendChild(img);
         } else {
             art.classList.add("category-card-art-fallback");
-            const mark = document.createElement("span");
-            mark.textContent = category.name.trim().charAt(0).toUpperCase();
-            art.appendChild(mark);
+            const mark = document.createElement("span"); mark.textContent = category.name.trim().charAt(0).toUpperCase(); art.appendChild(mark);
         }
-        const name = document.createElement("span");
-        name.className = "category-card-name";
-        name.textContent = category.name;
-        const count = document.createElement("span");
-        count.className = "category-card-count";
-        count.textContent = categoryProducts.length + (categoryProducts.length === 1 ? " product" : " products");
-        card.append(art, name, count);
-        card.onclick = () => filterCategory(category.name);
-        categoryFilters.appendChild(card);
+        const name = document.createElement("span"); name.className = "category-card-name"; name.textContent = category.name;
+        const count = document.createElement("span"); count.className = "category-card-count";
+        const total = products.filter(product => product.category === category.name).length;
+        count.textContent = total + (total === 1 ? " product" : " products");
+        card.append(art, name, count); card.onclick = () => filterCategory(category.name); categoryFilters.appendChild(card);
     });
-    renderSubcategoryFilters();
+    renderSubcategoryFilters(); renderProducts(getFilteredProducts());
 }
 
+// CATEGORY FILTER
 // CATEGORY FILTER
 // CATEGORY FILTER
 function renderSubcategoryFilters() {
@@ -237,8 +213,12 @@ function getFilteredProducts() {
 // DISPLAY PRODUCTS
 function renderProducts(list) {
     if (!productGrid) return;
-
+    const prompt = document.getElementById("categoryPrompt");
+    const hasCategory = selectedCategory !== "all";
+    productGrid.hidden = !hasCategory;
+    if (prompt) prompt.hidden = hasCategory;
     productGrid.innerHTML = "";
+    if (!hasCategory) return;
 
     if (!list || list.length === 0) {
         productGrid.innerHTML = "<p>No products found.</p>";
