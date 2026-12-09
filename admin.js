@@ -252,7 +252,7 @@ Be among the first to check it out!
 ${getAdminProductLink(product)}
 
 🌐 Explore more: https://mivqo.github.io/
-📸 Follow us on Instagram: https://www.instagram.com/_mivqo/
+📸 Follow us on Instagram: https://www.instagram.com/_mivqo_?jplx=ejRnZWdoMTRjcXFl
 
 *Discover. Explore. Shop.*
 — Team MIVQO
