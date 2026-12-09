@@ -138,132 +138,95 @@ $("logoutBtn").addEventListener("click", async () => {
     showLogin();
 });
 
-// CATEGORY MANAGEMENT
+// CATEGORY + SUBCATEGORY MANAGEMENT
+let adminCategories = [];
 async function loadCategories() {
-    const categoryList = $("adminCategoryList");
-    const categorySelect = $("productCategory");
-
+    const categoryList = $("adminCategoryList"), categorySelect = $("productCategory"), parentSelect = $("subcategoryParent");
     categoryList.textContent = "Loading categories...";
-
-    const { data, error } = await supabaseClient
-        .from("categories")
-        .select("*")
-        .order("name", { ascending: true });
-
-    if (error) {
-        categoryList.textContent =
-            "Could not load categories: " + error.message;
-        return;
-    }
-
-    categoryList.innerHTML = "";
-
-    categorySelect.innerHTML =
-        '<option value="">Select Category</option>';
-
-    if (!data || data.length === 0) {
-        categoryList.textContent = "No categories added yet.";
-        return;
-    }
-
-    data.forEach(category => {
+    const { data, error } = await supabaseClient.from("categories").select("*").order("name", { ascending: true });
+    if (error) { categoryList.textContent = "Could not load categories: " + error.message; return; }
+    adminCategories = data || [];
+    categorySelect.innerHTML = '<option value="">Select Category</option>';
+    parentSelect.innerHTML = '<option value="">Select parent category</option>';
+    adminCategories.forEach(category => {
         const option = document.createElement("option");
-        option.value = category.name;
-        option.textContent = category.name;
-        categorySelect.appendChild(option);
-
-        const row = document.createElement("div");
-        row.className = "admin-product";
-
-        const name = document.createElement("strong");
-        name.textContent = category.name;
-
-        const remove = document.createElement("button");
-        remove.className = "admin-btn danger";
-        remove.textContent = "Delete";
-        remove.onclick = () => deleteCategory(category);
-
-        row.append(name, remove);
-        categoryList.appendChild(row);
+        option.value = category.name; option.textContent = category.name; categorySelect.appendChild(option);
+        const parent = document.createElement("option");
+        parent.value = category.id; parent.textContent = category.name; parentSelect.appendChild(parent);
+    });
+    await loadProductSubcategories();
+    const { data: subs, error: subError } = await supabaseClient.from("subcategories").select("*").order("name");
+    if (subError) { categoryList.textContent = "Could not load subcategories: " + subError.message; return; }
+    categoryList.innerHTML = "";
+    if (!adminCategories.length) { categoryList.textContent = "No categories added yet."; return; }
+    adminCategories.forEach(category => {
+        const group = document.createElement("div"); group.className = "admin-product"; group.style.display = "block";
+        const heading = document.createElement("div");
+        heading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;";
+        const name = document.createElement("strong"); name.textContent = category.name;
+        const remove = document.createElement("button"); remove.className = "admin-btn danger"; remove.textContent = "Delete Category"; remove.onclick = () => deleteCategory(category);
+        heading.append(name, remove); group.appendChild(heading);
+        const childList = document.createElement("div"); childList.style.cssText = "margin:10px 0 0 14px;padding-left:14px;border-left:2px solid #dce9df;";
+        const children = (subs || []).filter(item => String(item.category_id) === String(category.id));
+        if (!children.length) { const empty = document.createElement("small"); empty.textContent = "No subcategories"; empty.style.color = "#888"; childList.appendChild(empty); }
+        children.forEach(sub => {
+            const line = document.createElement("div"); line.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;flex-wrap:wrap;";
+            const label = document.createElement("span"); label.textContent = "↳ " + sub.name;
+            const del = document.createElement("button"); del.className = "admin-btn danger"; del.textContent = "Delete"; del.style.padding = "7px 12px"; del.onclick = () => deleteSubcategory(sub);
+            line.append(label, del); childList.appendChild(line);
+        });
+        group.appendChild(childList); categoryList.appendChild(group);
     });
 }
-
-// ADD CATEGORY
+async function loadProductSubcategories(selected = "") {
+    const select = $("productSubcategory");
+    const category = adminCategories.find(item => item.name === $("productCategory").value);
+    select.innerHTML = '<option value="">No subcategory</option>';
+    if (!category) { select.disabled = true; return; }
+    const { data, error } = await supabaseClient.from("subcategories").select("name").eq("category_id", category.id).order("name");
+    if (error) { showCategoryStatus("Could not load subcategories: " + error.message, true); select.disabled = true; return; }
+    (data || []).forEach(item => { const option = document.createElement("option"); option.value = item.name; option.textContent = item.name; select.appendChild(option); });
+    select.disabled = false; select.value = selected || "";
+}
+$("productCategory").addEventListener("change", () => loadProductSubcategories());
 $("categoryForm").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const name = $("newCategoryName").value.trim();
-
-    if (!name) {
-        showCategoryStatus("Please enter a category name.", true);
-        return;
-    }
-
-    const { data: existing, error: checkError } = await supabaseClient
-        .from("categories")
-        .select("id")
-        .ilike("name", name);
-
-    if (checkError) {
-        showCategoryStatus(checkError.message, true);
-        return;
-    }
-
-    if (existing && existing.length > 0) {
-        showCategoryStatus("This category already exists.", true);
-        return;
-    }
-
-    const { error } = await supabaseClient
-        .from("categories")
-        .insert({ name });
-
-    if (error) {
-        showCategoryStatus(error.message, true);
-        return;
-    }
-
-    $("newCategoryName").value = "";
-    showCategoryStatus("Category added successfully!");
-
-    await loadCategories();
+    event.preventDefault(); const name = $("newCategoryName").value.trim();
+    if (!name) return showCategoryStatus("Please enter a category name.", true);
+    const { data: existing, error: checkError } = await supabaseClient.from("categories").select("id").ilike("name", name);
+    if (checkError) return showCategoryStatus(checkError.message, true);
+    if (existing?.length) return showCategoryStatus("This category already exists.", true);
+    const { error } = await supabaseClient.from("categories").insert({ name });
+    if (error) return showCategoryStatus(error.message, true);
+    $("newCategoryName").value = ""; showCategoryStatus("Category added successfully!"); await loadCategories();
 });
-
-// DELETE CATEGORY
+$("addSubcategoryBtn").addEventListener("click", async () => {
+    const categoryId = $("subcategoryParent").value, name = $("newSubcategoryName").value.trim();
+    if (!categoryId) return showCategoryStatus("Select a parent category first.", true);
+    if (!name) return showCategoryStatus("Enter a subcategory name.", true);
+    const { data: existing, error: checkError } = await supabaseClient.from("subcategories").select("id").eq("category_id", Number(categoryId)).ilike("name", name);
+    if (checkError) return showCategoryStatus(checkError.message, true);
+    if (existing?.length) return showCategoryStatus("This subcategory already exists under that category.", true);
+    const { error } = await supabaseClient.from("subcategories").insert({ category_id: Number(categoryId), name });
+    if (error) return showCategoryStatus(error.message, true);
+    $("newSubcategoryName").value = ""; showCategoryStatus("Subcategory added successfully!"); await loadCategories();
+});
+async function deleteSubcategory(sub) {
+    const { data: used, error: checkError } = await supabaseClient.from("products").select("id").eq("subcategory", sub.name).limit(1);
+    if (checkError) return alert("Could not check products: " + checkError.message);
+    if (used?.length) return alert("This subcategory is used by a product. Change that product's subcategory before deleting it.");
+    if (!confirm(`Delete subcategory "${sub.name}"?`)) return;
+    const { error } = await supabaseClient.from("subcategories").delete().eq("id", sub.id);
+    if (error) return alert("Subcategory delete failed: " + error.message);
+    showCategoryStatus("Subcategory deleted successfully!"); await loadCategories();
+}
 async function deleteCategory(category) {
-    const { data: products, error: checkError } = await supabaseClient
-        .from("products")
-        .select("id")
-        .eq("category", category.name)
-        .limit(1);
-
-    if (checkError) {
-        alert("Could not check products: " + checkError.message);
-        return;
-    }
-
-    if (products && products.length > 0) {
-        alert(
-            "This category is being used by a product. " +
-            "Change that product's category before deleting this category."
-        );
-        return;
-    }
-
-    if (!confirm(`Delete category "${category.name}"?`)) return;
-
-    const { error } = await supabaseClient
-        .from("categories")
-        .delete()
-        .eq("id", category.id);
-
-    if (error) {
-        alert("Category delete failed: " + error.message);
-        return;
-    }
-
-    showCategoryStatus("Category deleted successfully!");
-    await loadCategories();
+    const { data: used, error: checkError } = await supabaseClient.from("products").select("id").eq("category", category.name).limit(1);
+    if (checkError) return alert("Could not check products: " + checkError.message);
+    if (used?.length) return alert("This category is being used by a product. Change that product's category before deleting it.");
+    if (!confirm(`Delete category "${category.name}" and its subcategories?`)) return;
+    const { error } = await supabaseClient.from("categories").delete().eq("id", category.id);
+    if (error) return alert("Category delete failed: " + error.message);
+    showCategoryStatus("Category deleted successfully!"); await loadCategories();
 }
 
 // PRODUCT LINK + CUSTOMER SHARING
@@ -589,6 +552,7 @@ $("productForm").addEventListener("submit", async event => {
             name: $("productName").value.trim(),
             price: Number($("productPrice").value),
             category: $("productCategory").value,
+            subcategory: $("productSubcategory").value || null,
             description: $("productDescription").value.trim(),
             product_type: "own",
             image_url: imageUrls[0] || null,
@@ -631,6 +595,7 @@ function editProduct(product) {
     $("productName").value = product.name;
     $("productPrice").value = product.price;
     $("productCategory").value = product.category || "";
+    loadProductSubcategories(product.subcategory || "");
     $("productDescription").value = product.description || "";
     $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
     $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
@@ -661,6 +626,8 @@ function editProduct(product) {
 function resetForm() {
     $("productForm").reset();
     $("productId").value = "";
+    $("productSubcategory").innerHTML = '<option value="">No subcategory</option>';
+    $("productSubcategory").disabled = true;
     editingImageUrls = [];
     selectedImageFiles = [];
     $("imagePreview").innerHTML = "";
