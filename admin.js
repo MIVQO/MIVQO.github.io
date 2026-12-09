@@ -160,33 +160,10 @@ async function loadCategories() {
     adminCategories.forEach(category => {
         const group = document.createElement("div"); group.className = "admin-product"; group.style.display = "block";
         const heading = document.createElement("div"); heading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;";
-        const identity = document.createElement("div"); identity.style.cssText = "display:flex;align-items:center;gap:12px;min-width:180px;";
-        if (category.image_url) { const thumb = document.createElement("img"); thumb.src = category.image_url; thumb.alt = ""; thumb.style.cssText = "width:54px;height:54px;object-fit:cover;border-radius:9px;border:1px solid #e5eae5;"; identity.appendChild(thumb); }
+        const identity = document.createElement("div");
         const name = document.createElement("strong"); name.textContent = category.name; identity.appendChild(name);
         const remove = document.createElement("button"); remove.className = "admin-btn danger"; remove.textContent = "Delete Category"; remove.onclick = () => deleteCategory(category);
         heading.append(identity, remove); group.appendChild(heading);
-        const imageTools = document.createElement("div"); imageTools.style.cssText = "display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0;";
-        const imageInput = document.createElement("input"); imageInput.type = "file"; imageInput.accept = "image/jpeg,image/png,image/webp"; imageInput.hidden = true;
-        const chooseImage = document.createElement("button"); chooseImage.type = "button"; chooseImage.className = "admin-btn secondary"; chooseImage.textContent = category.image_url ? "Change Image" : "＋ Add Image";
-        const imageFileName = document.createElement("small"); imageFileName.style.cssText = "color:#718077;font-size:12px;";
-        imageInput.addEventListener("change", () => {
-            const file = imageInput.files && imageInput.files[0];
-            imageFileName.textContent = file ? file.name : "";
-            if (file) chooseImage.textContent = "＋ Change Image";
-        });
-        chooseImage.onclick = () => imageInput.click();
-        const updateImage = document.createElement("button"); updateImage.type = "button"; updateImage.className = "admin-btn"; updateImage.textContent = "Save Image";
-        updateImage.onclick = async () => {
-            const file = imageInput.files && imageInput.files[0]; if (!file) return alert("First click Add Image and choose an image.");
-            try { updateImage.disabled = true; updateImage.textContent = "Uploading...";
-                const url = await uploadImage(file);
-                const { error: updateError } = await supabaseClient.from("categories").update({image_url:url}).eq("id", category.id);
-                if (updateError) throw updateError;
-                showCategoryStatus("Category image updated successfully."); await loadCategories();
-            } catch (error) { alert("Category image update failed: " + error.message); }
-            finally { updateImage.disabled = false; updateImage.textContent = "Save Image"; }
-        };
-        imageTools.append(imageInput, chooseImage, updateImage, imageFileName); group.appendChild(imageTools);
         const childList = document.createElement("div"); childList.style.cssText = "margin:10px 0 0 14px;padding-left:14px;border-left:2px solid #dce9df;";
         const children = (subs || []).filter(item => String(item.category_id) === String(category.id));
         if (!children.length) { const empty = document.createElement("small"); empty.textContent = "No subcategories"; empty.style.color = "#888"; childList.appendChild(empty); }
@@ -211,17 +188,16 @@ async function loadProductSubcategories(selected = "") {
 }
 $("productCategory").addEventListener("change", () => loadProductSubcategories());
 $("categoryForm").addEventListener("submit", async event => {
-    event.preventDefault(); const name = $("newCategoryName").value.trim(), imageFile = $("newCategoryImage")?.files?.[0];
+    event.preventDefault(); const name = $("newCategoryName").value.trim();
     if (!name) return showCategoryStatus("Please enter a category name.", true);
     const { data: existing, error: checkError } = await supabaseClient.from("categories").select("id").ilike("name", name);
     if (checkError) return showCategoryStatus(checkError.message, true);
     if (existing?.length) return showCategoryStatus("This category already exists.", true);
     const submit = event.submitter; if (submit) { submit.disabled = true; submit.textContent = "Saving..."; }
     try {
-        const image_url = imageFile ? await uploadImage(imageFile) : null;
-        const { error } = await supabaseClient.from("categories").insert({ name, image_url });
+        const { error } = await supabaseClient.from("categories").insert({ name });
         if (error) throw error;
-        $("newCategoryName").value = ""; $("newCategoryImage").value = "";
+        $("newCategoryName").value = "";
         showCategoryStatus("Category added successfully!"); await loadCategories();
     } catch (error) { showCategoryStatus("Category could not be saved: " + error.message, true); }
     finally { if (submit) { submit.disabled = false; submit.textContent = "Add Category +"; } }
