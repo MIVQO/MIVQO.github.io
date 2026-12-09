@@ -196,7 +196,19 @@ function filterCategory(category) {
         const cardCategory = card.dataset.category;
         card.classList.toggle("active", cardCategory === category);
     });
-    renderSubcategoryFilters(); renderProducts(getFilteredProducts());
+
+    // Close the category list after a selection; it can be reopened with Categories.
+    const panel = document.getElementById("categoryPanel");
+    const toggle = document.getElementById("categoryToggle");
+    if (panel) panel.hidden = true;
+    if (toggle) {
+        toggle.setAttribute("aria-expanded", "false");
+        const symbol = toggle.querySelector("span");
+        if (symbol) symbol.textContent = "＋";
+    }
+
+    renderSubcategoryFilters();
+    renderProducts(getFilteredProducts());
 }
 
 // GET FILTERED PRODUCTS
