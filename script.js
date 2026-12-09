@@ -87,7 +87,7 @@ async function loadProducts() {
     try {
         const { data, error } = await supabaseClient
             .from("products")
-            .select("id,name,price,image_url,description,product_type,category,seo_title,seo_description,seo_keywords,image_alt")
+            .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt")
             .eq("is_active", true)
             .eq("product_type", "own")
             .order("created_at", { ascending: false });
@@ -121,14 +121,10 @@ async function loadProducts() {
     }
 }
 
-// LOAD CATEGORIES
+// LOAD CATEGORIES AS VISUAL COLLECTION CARDS
 async function loadCategories() {
     if (!categoryFilters) return;
     categoryFilters.innerHTML = "";
-    const allButton = document.createElement("button");
-    allButton.className = "category-btn active"; allButton.textContent = "All Products";
-    allButton.dataset.category = "all"; allButton.onclick = () => filterCategory("all");
-    categoryFilters.appendChild(allButton);
     let categories = [], subcategories = [];
     try {
         const [cats, subs] = await Promise.all([
@@ -136,21 +132,60 @@ async function loadCategories() {
             supabaseClient.from("subcategories").select("category_id,name").order("name")
         ]);
         if (cats.error) throw cats.error;
-        categories = cats.data || []; if (!subs.error) subcategories = subs.data || [];
+        categories = cats.data || [];
+        if (!subs.error) subcategories = subs.data || [];
     } catch (error) {
         console.warn("Category loading fallback:", error);
         categories = [...new Set(products.map(p => p.category).filter(Boolean))].map(name => ({name}));
     }
     window.mivqoCategoryIds = Object.fromEntries(categories.map(c => [c.name, c.id]));
     window.mivqoSubcategories = subcategories;
+
+    const allCard = document.createElement("button");
+    allCard.type = "button";
+    allCard.className = "category-card category-card-all" + (selectedCategory === "all" ? " active" : "");
+    allCard.dataset.category = "all";
+    allCard.innerHTML = '<span class="category-card-art category-card-all-art"><span>✳</span></span><span class="category-card-name">All Products</span><span class="category-card-count">' + products.length + ' products</span>';
+    allCard.onclick = () => filterCategory("all");
+    categoryFilters.appendChild(allCard);
+
     categories.forEach(category => {
-        const button = document.createElement("button");
-        button.className = "category-btn"; button.textContent = category.name; button.dataset.category = category.name;
-        button.onclick = () => filterCategory(category.name); categoryFilters.appendChild(button);
+        const categoryProducts = products.filter(p => p.category === category.name);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "category-card" + (selectedCategory === category.name ? " active" : "");
+        card.dataset.category = category.name;
+        card.setAttribute("aria-label", "Shop " + category.name);
+        const art = document.createElement("span");
+        art.className = "category-card-art";
+        const image = categoryProducts.find(p => p.image)?.image;
+        if (image) {
+            const img = document.createElement("img");
+            img.src = image;
+            img.alt = "";
+            img.loading = "lazy";
+            img.onerror = () => { img.remove(); art.classList.add("category-card-art-fallback"); };
+            art.appendChild(img);
+        } else {
+            art.classList.add("category-card-art-fallback");
+            const mark = document.createElement("span");
+            mark.textContent = category.name.trim().charAt(0).toUpperCase();
+            art.appendChild(mark);
+        }
+        const name = document.createElement("span");
+        name.className = "category-card-name";
+        name.textContent = category.name;
+        const count = document.createElement("span");
+        count.className = "category-card-count";
+        count.textContent = categoryProducts.length + (categoryProducts.length === 1 ? " product" : " products");
+        card.append(art, name, count);
+        card.onclick = () => filterCategory(category.name);
+        categoryFilters.appendChild(card);
     });
     renderSubcategoryFilters();
 }
 
+// CATEGORY FILTER
 // CATEGORY FILTER
 function renderSubcategoryFilters() {
     const container = document.getElementById("subcategoryFilters");
@@ -171,8 +206,9 @@ function renderSubcategoryFilters() {
 }
 function filterCategory(category) {
     selectedCategory = category; selectedSubcategory = "all";
-    document.querySelectorAll("#categoryFilters .category-btn").forEach(button => {
-        button.classList.toggle("active", button.dataset.category === category);
+    document.querySelectorAll("#categoryFilters .category-card").forEach((card, index) => {
+        const cardCategory = card.dataset.category;
+        card.classList.toggle("active", cardCategory === category);
     });
     renderSubcategoryFilters(); renderProducts(getFilteredProducts());
 }
