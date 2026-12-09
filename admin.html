@@ -473,6 +473,14 @@
 
                 </form>
 
+                <div class="admin-form" style="margin-top:18px;padding-top:18px;border-top:1px solid #e2eae3;">
+                    <h3 style="font-size:16px;margin-bottom:12px;">Add Subcategory</h3>
+                    <label for="subcategoryParent">Parent Category</label>
+                    <select id="subcategoryParent" required><option value="">Select parent category</option></select>
+                    <label for="newSubcategoryName">Subcategory Name</label>
+                    <input type="text" id="newSubcategoryName" placeholder="Example: Smartphones" required>
+                    <button class="admin-btn" type="button" id="addSubcategoryBtn">Add Subcategory +</button>
+                </div>
                 <p id="categoryStatus"></p>
 
                 <h3 style="margin:22px 0 12px;font-size:16px;">
@@ -511,6 +519,11 @@
 
                     <select id="productCategory" required>
                         <option value="">Select Category</option>
+                    </select>
+
+                    <label>Subcategory (Optional)</label>
+                    <select id="productSubcategory" disabled>
+                        <option value="">Select a category first</option>
                     </select>
 
                     <label>Description</label>
