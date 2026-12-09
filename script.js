@@ -68,6 +68,7 @@ trackVisitor();
 
 let products = [];
 let selectedCategory = "all";
+let selectedSubcategory = "all";
 
 const productGrid = document.getElementById("productGrid");
 const categoryFilters = document.getElementById("categoryFilters");
@@ -102,6 +103,7 @@ async function loadProducts() {
             description: item.description || "",
             type: item.product_type,
             category: item.category || "",
+            subcategory: item.subcategory || "",
             seoTitle: item.seo_title || "",
             seoDescription: item.seo_description || "",
             seoKeywords: item.seo_keywords || "",
@@ -122,59 +124,57 @@ async function loadProducts() {
 // LOAD CATEGORIES
 async function loadCategories() {
     if (!categoryFilters) return;
-
     categoryFilters.innerHTML = "";
-
     const allButton = document.createElement("button");
-    allButton.className = "category-btn active";
-    allButton.textContent = "All Products";
-    allButton.onclick = () => filterCategory("all");
+    allButton.className = "category-btn active"; allButton.textContent = "All Products";
+    allButton.dataset.category = "all"; allButton.onclick = () => filterCategory("all");
     categoryFilters.appendChild(allButton);
-
-    let categories = [];
-
+    let categories = [], subcategories = [];
     try {
-        const { data, error } = await supabaseClient
-            .from("categories")
-            .select("name")
-            .order("name");
-
-        if (error) throw error;
-
-        categories = (data || []).map(item => item.name);
-
+        const [cats, subs] = await Promise.all([
+            supabaseClient.from("categories").select("id,name").order("name"),
+            supabaseClient.from("subcategories").select("category_id,name").order("name")
+        ]);
+        if (cats.error) throw cats.error;
+        categories = cats.data || []; if (!subs.error) subcategories = subs.data || [];
     } catch (error) {
-        console.warn("Category table unavailable. Using product categories.", error);
-
-        categories = products
-            .map(product => product.category)
-            .filter(Boolean);
+        console.warn("Category loading fallback:", error);
+        categories = [...new Set(products.map(p => p.category).filter(Boolean))].map(name => ({name}));
     }
-
-    categories = [...new Set(categories)];
-
+    window.mivqoCategoryIds = Object.fromEntries(categories.map(c => [c.name, c.id]));
+    window.mivqoSubcategories = subcategories;
     categories.forEach(category => {
         const button = document.createElement("button");
-        button.className = "category-btn";
-        button.textContent = category;
-        button.onclick = () => filterCategory(category);
-        categoryFilters.appendChild(button);
+        button.className = "category-btn"; button.textContent = category.name; button.dataset.category = category.name;
+        button.onclick = () => filterCategory(category.name); categoryFilters.appendChild(button);
     });
+    renderSubcategoryFilters();
 }
 
 // CATEGORY FILTER
-function filterCategory(category) {
-    selectedCategory = category;
-
-    document.querySelectorAll(".category-btn").forEach(button => {
-        button.classList.toggle(
-            "active",
-            (category === "all" && button.textContent === "All Products") ||
-            (category !== "all" && button.textContent === category)
-        );
+function renderSubcategoryFilters() {
+    const container = document.getElementById("subcategoryFilters");
+    if (!container) return;
+    container.innerHTML = "";
+    if (selectedCategory === "all") return;
+    const categoryId = (window.mivqoCategoryIds || {})[selectedCategory];
+    (window.mivqoSubcategories || []).filter(item => String(item.category_id) === String(categoryId)).forEach(item => {
+        const button = document.createElement("button");
+        button.className = "category-btn subcategory-btn"; button.textContent = item.name;
+        button.classList.toggle("active", selectedSubcategory === item.name);
+        button.onclick = () => {
+            selectedSubcategory = selectedSubcategory === item.name ? "all" : item.name;
+            renderSubcategoryFilters(); renderProducts(getFilteredProducts());
+        };
+        container.appendChild(button);
     });
-
-    renderProducts(getFilteredProducts());
+}
+function filterCategory(category) {
+    selectedCategory = category; selectedSubcategory = "all";
+    document.querySelectorAll("#categoryFilters .category-btn").forEach(button => {
+        button.classList.toggle("active", button.dataset.category === category);
+    });
+    renderSubcategoryFilters(); renderProducts(getFilteredProducts());
 }
 
 // GET FILTERED PRODUCTS
@@ -193,7 +193,8 @@ function getFilteredProducts() {
             selectedCategory === "all" ||
             product.category === selectedCategory;
 
-        return matchesSearch && matchesCategory;
+        const matchesSubcategory = selectedSubcategory === "all" || product.subcategory === selectedSubcategory;
+        return matchesSearch && matchesCategory && matchesSubcategory;
     });
 }
 
@@ -260,6 +261,7 @@ function searchProducts() {
 // SHOW ALL PRODUCTS
 function showAllProducts() {
     selectedCategory = "all";
+    selectedSubcategory = "all";
 
     const searchInput = document.getElementById("searchInput");
     if (searchInput) searchInput.value = "";
