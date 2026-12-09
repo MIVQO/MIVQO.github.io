@@ -160,8 +160,18 @@ async function loadCategories() {
     renderSubcategoryFilters(); renderProducts(getFilteredProducts());
 }
 
-// CATEGORY FILTER
-// CATEGORY FILTER
+// CATEGORY PANEL TOGGLE
+function toggleCategoryPanel() {
+    const panel = document.getElementById("categoryPanel");
+    const button = document.getElementById("categoryToggle");
+    if (!panel || !button) return;
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    button.setAttribute("aria-expanded", String(willOpen));
+    const symbol = button.querySelector("span");
+    if (symbol) symbol.textContent = willOpen ? "－" : "＋";
+}
+
 // CATEGORY FILTER
 function renderSubcategoryFilters() {
     const container = document.getElementById("subcategoryFilters");
@@ -213,12 +223,8 @@ function getFilteredProducts() {
 // DISPLAY PRODUCTS
 function renderProducts(list) {
     if (!productGrid) return;
-    const prompt = document.getElementById("categoryPrompt");
-    const hasCategory = selectedCategory !== "all";
-    productGrid.hidden = !hasCategory;
-    if (prompt) prompt.hidden = hasCategory;
+    productGrid.hidden = false;
     productGrid.innerHTML = "";
-    if (!hasCategory) return;
 
     if (!list || list.length === 0) {
         productGrid.innerHTML = "<p>No products found.</p>";
