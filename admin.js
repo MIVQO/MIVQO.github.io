@@ -211,7 +211,9 @@ $("addSubcategoryBtn").addEventListener("click", async () => {
     $("newSubcategoryName").value = ""; showCategoryStatus("Subcategory added successfully!"); await loadCategories();
 });
 async function deleteSubcategory(sub) {
-    const { data: used, error: checkError } = await supabaseClient.from("products").select("id").eq("subcategory", sub.name).limit(1);
+    const parent = adminCategories.find(category => String(category.id) === String(sub.category_id));
+    const { data: used, error: checkError } = await supabaseClient.from("products").select("id")
+        .eq("category", parent?.name || "").eq("subcategory", sub.name).limit(1);
     if (checkError) return alert("Could not check products: " + checkError.message);
     if (used?.length) return alert("This subcategory is used by a product. Change that product's subcategory before deleting it.");
     if (!confirm(`Delete subcategory "${sub.name}"?`)) return;
