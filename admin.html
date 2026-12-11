@@ -131,6 +131,19 @@
             font-size: 12px;
             color: #777;
         }
+        .image-drop-zone {
+            position: relative; border: 2px dashed #9ac9a8; border-radius: 12px;
+            background: #f4fbf5; min-height: 145px; display: grid; place-items: center;
+            text-align: center; padding: 18px; margin: 9px 0 12px;
+            transition: background .18s ease, border-color .18s ease;
+        }
+        .image-drop-zone.is-dragover { border-color: #16834a; background: #e7f6ea; }
+        .image-drop-content { display:flex; flex-direction:column; align-items:center; gap:6px; color:#285b39; pointer-events:none; }
+        .image-drop-icon { font-size:28px; line-height:1; color:#16834a; }
+        .image-drop-content strong { font-size:14px; }
+        .image-drop-content span { font-size:12px; color:#52735a; }
+        .image-drop-content small { font-size:11px; color:#718574; }
+        #productImages { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 
         .image-preview-grid {
             display: grid;
@@ -539,12 +552,15 @@
 
                     <label>Product Images (up to 8)</label>
 
-                    <input
-                        type="file"
-                        id="productImages"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                    >
+                    <div id="imageDropZone" class="image-drop-zone">
+                        <div class="image-drop-content">
+                            <span class="image-drop-icon">⇧</span>
+                            <strong>Drag &amp; drop product images here</strong>
+                            <span>or click to browse from your device</span>
+                            <small>JPG, PNG or WEBP · Up to 8 images · Max 5 MB each</small>
+                        </div>
+                        <input type="file" id="productImages" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose product images">
+                    </div>
 
                     <p id="imageNote">
                         Select up to 8 images, then tap “Set as main” on the image you want shown first.
@@ -631,7 +647,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- ADMIN JAVASCRIPT -->
-    <script src="admin.js"></script>
+    <script src="admin.js?v=20261211-1"></script>
 
 </body>
 </html>
