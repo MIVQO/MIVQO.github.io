@@ -284,7 +284,7 @@ function renderProducts(list) {
 
         const trustInfo = document.createElement("div");
         trustInfo.className = "product-trust-info";
-        trustInfo.innerHTML = '<span>✓ Cash on Delivery</span><span>✓ 6 Days Return</span><span>✓ Order Tracking</span>';
+        trustInfo.innerHTML = '<span>✓ COD Available</span><span>✓ 6 Days Return Available</span>';
 
         const button = document.createElement("button");
         button.type = "button";
