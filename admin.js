@@ -516,10 +516,26 @@ imageDropZone.addEventListener("drop", event => {
     const droppedFiles = Array.from(event.dataTransfer?.files || []);
     const imageFiles = droppedFiles.filter(file => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
     if (!imageFiles.length) { showStatus("Please drop JPG, PNG or WEBP image files.", true); return; }
-    if (imageFiles.length > 8) { showStatus("You can upload up to 8 images.", true); return; }
     if (imageFiles.some(file => file.size > 5 * 1024 * 1024)) { showStatus("Each image must be 5 MB or smaller.", true); return; }
+
+    // Append newly dropped images to the files already selected instead of replacing them.
+    const combinedFiles = [...selectedImageFiles];
+    imageFiles.forEach(file => {
+        const alreadyAdded = combinedFiles.some(existing =>
+            existing.name === file.name &&
+            existing.size === file.size &&
+            existing.lastModified === file.lastModified
+        );
+        if (!alreadyAdded) combinedFiles.push(file);
+    });
+
+    if (combinedFiles.length > 8) {
+        showStatus("You can upload up to 8 images in total. Remove an image before adding more.", true);
+        return;
+    }
+
     const transfer = new DataTransfer();
-    imageFiles.forEach(file => transfer.items.add(file));
+    combinedFiles.forEach(file => transfer.items.add(file));
     productImageInput.files = transfer.files;
     productImageInput.dispatchEvent(new Event("change", { bubbles: true }));
 });
