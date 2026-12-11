@@ -94,6 +94,29 @@ src="https://www.facebook.com/tr?id=1116796794514593&ev=PageView&noscript=1"
     </header>
 
     <main>
+        <section class="products-section" id="products">
+            <div class="section-heading">
+                <div><span class="tag">THE MIVQO COLLECTION</span><h2>Shop our <span>products.</span></h2><p>Find your next favourite.</p></div>
+                <a class="desktop-shop-link" href="#products">View all <span>↘</span></a>
+            </div>
+            <label class="search-box">
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input type="search" id="searchInput" placeholder="Search products or categories..." oninput="searchProducts()" aria-label="Search products">
+            </label>
+            <div class="category-toggle-row">
+                <button type="button" id="categoryToggle" class="category-toggle-btn" aria-expanded="true" aria-controls="categoryPanel" onclick="toggleCategoryPanel()">☷ Categories <span aria-hidden="true">＋</span></button>
+            </div>
+            <div class="category-section" id="categoryPanel">
+                <div class="category-heading"><h3>Shop by category</h3><span>FIND YOUR INTEREST</span></div>
+                <div class="category-filters" id="categoryFilters">
+                    <button class="category-btn active" data-category="all" onclick="filterCategory('all')">All Products</button>
+                </div>
+            </div>
+            <div class="category-filters" id="subcategoryFilters" aria-label="Subcategories"></div>
+            <div class="product-grid" id="productGrid"><p>Loading products...</p></div>
+            <div class="view-all"><button onclick="showAllProducts()">View all products <span>→</span></button></div>
+        </section>
+
         <section class="hero" id="home">
             <div class="hero-inner">
                 <div class="hero-content">
@@ -122,29 +145,6 @@ src="https://www.facebook.com/tr?id=1116796794514593&ev=PageView&noscript=1"
             <div class="benefit-item"><span class="benefit-icon">✳</span><div><strong>Handpicked finds</strong><small>Discover useful products</small></div></div>
             <div class="benefit-item"><span class="benefit-icon">⌕</span><div><strong>Easy discovery</strong><small>Browse by category or search</small></div></div>
             <div class="benefit-item"><span class="benefit-icon">↗</span><div><strong>Simple shopping</strong><small>Clear product information</small></div></div>
-        </section>
-
-        <section class="products-section" id="products">
-            <div class="section-heading">
-                <div><span class="tag">THE MIVQO COLLECTION</span><h2>Find something <span>you’ll love.</span></h2><p>Explore products and handpicked discoveries.</p></div>
-                <a class="desktop-shop-link" href="#products">Explore all products <span>↘</span></a>
-            </div>
-            <label class="search-box">
-                <span class="search-icon" aria-hidden="true">⌕</span>
-                <input type="search" id="searchInput" placeholder="Search products or categories..." oninput="searchProducts()" aria-label="Search products">
-            </label>
-            <div class="category-toggle-row">
-                <button type="button" id="categoryToggle" class="category-toggle-btn" aria-expanded="false" aria-controls="categoryPanel" onclick="toggleCategoryPanel()">☷ Categories <span aria-hidden="true">＋</span></button>
-            </div>
-            <div class="category-section" id="categoryPanel" hidden>
-                <div class="category-heading"><h3>Shop by category</h3><span>FIND YOUR INTEREST</span></div>
-                <div class="category-filters" id="categoryFilters">
-                    <button class="category-btn active" data-category="all" onclick="filterCategory('all')">All Products</button>
-                </div>
-            </div>
-            <div class="category-filters" id="subcategoryFilters" aria-label="Subcategories"></div>
-            <div class="product-grid" id="productGrid"><p>Loading products...</p></div>
-            <div class="view-all"><button onclick="showAllProducts()">View all products <span>→</span></button></div>
         </section>
 
         <section class="about-section" id="about">
