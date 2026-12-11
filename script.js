@@ -251,6 +251,8 @@ function renderProducts(list) {
 
     if (!list || list.length === 0) {
         productGrid.innerHTML = "<p>No products found.</p>";
+        const emptyLoadMoreButton = document.getElementById("loadMoreProducts");
+        if (emptyLoadMoreButton) emptyLoadMoreButton.hidden = true;
         return;
     }
 
