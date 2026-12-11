@@ -434,6 +434,20 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
       .variant-option{transition:none}
     }
 
+  
+    /* MIVQO product image lightbox */
+    .mivqo-image-viewer{display:none;position:fixed;inset:0;z-index:10000;background:rgba(8,12,9,.96);align-items:center;justify-content:center;padding:64px 58px 76px;touch-action:none}
+    .mivqo-image-viewer.open{display:flex}
+    .mivqo-viewer-image{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(1);transform-origin:center;user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab}
+    .mivqo-viewer-close,.mivqo-viewer-nav,.mivqo-viewer-zoom{position:absolute;display:grid;place-items:center;border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:50%;cursor:pointer;backdrop-filter:blur(8px)}
+    .mivqo-viewer-close{top:18px;right:18px;width:46px;height:46px;font-size:30px}
+    .mivqo-viewer-nav{top:50%;width:46px;height:46px;font-size:30px;transform:translateY(-50%)}
+    .mivqo-viewer-prev{left:14px}.mivqo-viewer-next{right:14px}
+    .mivqo-viewer-tools{position:absolute;bottom:18px;left:50%;display:flex;align-items:center;gap:12px;transform:translateX(-50%);color:#fff;font-size:13px;white-space:nowrap}
+    .mivqo-viewer-zoom{position:static;width:42px;height:42px;font-size:23px}
+    .mivqo-viewer-count{min-width:48px;text-align:center}
+    @media(max-width:600px){.mivqo-image-viewer{padding:62px 48px 76px}.mivqo-viewer-nav{width:38px;height:38px;font-size:25px}.mivqo-viewer-prev{left:5px}.mivqo-viewer-next{right:5px}}
+
   </style>
 
   <!-- Meta Pixel Code -->
@@ -544,6 +558,19 @@ fbq('init', '1116796794514593');
     </div>
 
   </main>
+
+
+  <div class="mivqo-image-viewer" id="mivqoImageViewer" role="dialog" aria-modal="true" aria-label="Product image viewer">
+    <button class="mivqo-viewer-close" id="mivqoViewerClose" type="button" aria-label="Close image viewer">×</button>
+    <button class="mivqo-viewer-nav mivqo-viewer-prev" id="mivqoViewerPrev" type="button" aria-label="Previous image">‹</button>
+    <img class="mivqo-viewer-image" id="mivqoViewerImage" alt="">
+    <button class="mivqo-viewer-nav mivqo-viewer-next" id="mivqoViewerNext" type="button" aria-label="Next image">›</button>
+    <div class="mivqo-viewer-tools">
+      <button class="mivqo-viewer-zoom" id="mivqoViewerZoomOut" type="button" aria-label="Zoom out">−</button>
+      <span class="mivqo-viewer-count" id="mivqoViewerCount">1 / 1</span>
+      <button class="mivqo-viewer-zoom" id="mivqoViewerZoomIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+  </div>
 
   <!-- ORDER FORM MODAL -->
 
@@ -958,6 +985,94 @@ if (typeof fbq === "function") {
           });
         }
 
+
+
+        // FULL-SCREEN PRODUCT IMAGE VIEWER: thumbnails, arrows, buttons and touch pinch zoom.
+        let viewerIndex = 0;
+        let viewerScale = 1;
+        const viewer = document.getElementById("mivqoImageViewer");
+        const viewerImage = document.getElementById("mivqoViewerImage");
+        const viewerCount = document.getElementById("mivqoViewerCount");
+        const viewerPrev = document.getElementById("mivqoViewerPrev");
+        const viewerNext = document.getElementById("mivqoViewerNext");
+        const viewerPointers = new Map();
+        let viewerPinchStart = 0;
+        let viewerPinchScale = 1;
+        let lastTapAt = 0;
+
+        function setViewerScale(value) {
+          viewerScale = Math.max(1, Math.min(4, value));
+          viewerImage.style.transform = "scale(" + viewerScale + ")";
+          viewerImage.style.cursor = viewerScale > 1 ? "grab" : "zoom-in";
+        }
+        function showViewerImage(index) {
+          if (!galleryUrls.length) return;
+          viewerIndex = (index + galleryUrls.length) % galleryUrls.length;
+          viewerImage.src = galleryUrls[viewerIndex];
+          viewerImage.alt = (product.image_alt || product.name || "MIVQO Product") + " — image " + (viewerIndex + 1);
+          viewerCount.textContent = (viewerIndex + 1) + " / " + galleryUrls.length;
+          viewerPrev.hidden = galleryUrls.length < 2;
+          viewerNext.hidden = galleryUrls.length < 2;
+          thumbnails.querySelectorAll(".product-thumbnail").forEach((el, i) => el.classList.toggle("active", i === viewerIndex));
+          image.src = galleryUrls[viewerIndex];
+          setViewerScale(1);
+        }
+        function openViewer(index) {
+          showViewerImage(index);
+          viewer.classList.add("open");
+          document.body.style.overflow = "hidden";
+          document.getElementById("mivqoViewerClose").focus();
+        }
+        function closeViewer() {
+          viewer.classList.remove("open");
+          document.body.style.overflow = "";
+          viewerPointers.clear();
+          setViewerScale(1);
+        }
+        image.addEventListener("click", () => openViewer(Math.max(0, galleryUrls.indexOf(image.src))));
+        document.getElementById("mivqoViewerClose").addEventListener("click", closeViewer);
+        viewerPrev.addEventListener("click", () => showViewerImage(viewerIndex - 1));
+        viewerNext.addEventListener("click", () => showViewerImage(viewerIndex + 1));
+        document.getElementById("mivqoViewerZoomIn").addEventListener("click", () => setViewerScale(viewerScale + .5));
+        document.getElementById("mivqoViewerZoomOut").addEventListener("click", () => setViewerScale(viewerScale - .5));
+        viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
+        document.addEventListener("keydown", event => {
+          if (!viewer.classList.contains("open")) return;
+          if (event.key === "Escape") closeViewer();
+          if (event.key === "ArrowLeft") showViewerImage(viewerIndex - 1);
+          if (event.key === "ArrowRight") showViewerImage(viewerIndex + 1);
+        });
+        viewerImage.addEventListener("dblclick", event => {
+          event.preventDefault();
+          setViewerScale(viewerScale > 1 ? 1 : 2);
+        });
+        viewerImage.addEventListener("pointerdown", event => {
+          viewerImage.setPointerCapture(event.pointerId);
+          viewerPointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+          if (viewerPointers.size === 2) {
+            const pts = Array.from(viewerPointers.values());
+            viewerPinchStart = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+            viewerPinchScale = viewerScale;
+          }
+          const now = Date.now();
+          if (now - lastTapAt < 300 && viewerPointers.size === 1) setViewerScale(viewerScale > 1 ? 1 : 2);
+          lastTapAt = now;
+        });
+        viewerImage.addEventListener("pointermove", event => {
+          if (!viewerPointers.has(event.pointerId)) return;
+          viewerPointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+          if (viewerPointers.size === 2 && viewerPinchStart > 0) {
+            const pts = Array.from(viewerPointers.values());
+            const distance = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+            setViewerScale(viewerPinchScale * distance / viewerPinchStart);
+          }
+        });
+        const endViewerPointer = event => {
+          viewerPointers.delete(event.pointerId);
+          if (viewerPointers.size < 2) viewerPinchStart = 0;
+        };
+        viewerImage.addEventListener("pointerup", endViewerPointer);
+        viewerImage.addEventListener("pointercancel", endViewerPointer);
 
         // BUY BUTTON — direct MIVQO checkout
         const buyButton = document.getElementById("buyButton");
