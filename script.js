@@ -282,18 +282,33 @@ function renderProducts(list) {
         price.className = "product-price";
         price.textContent = "₹" + product.price;
 
+        const trustInfo = document.createElement("div");
+        trustInfo.className = "product-trust-info";
+        trustInfo.innerHTML = '<span>✓ Cash on Delivery</span><span>✓ 6 Days Return</span><span>✓ Order Tracking</span>';
+
         const button = document.createElement("button");
+        button.type = "button";
         button.textContent = "View Product";
-        button.onclick = () => {
+        button.onclick = (event) => {
+            event.stopPropagation();
             window.location.href = getProductURL(product.id);
         };
 
-        const returnInfo = document.createElement("div");
-        returnInfo.textContent = "✓ 6 Days Return Available";
-        returnInfo.style.cssText = "margin:8px 0 12px;color:#16834a;font-size:12px;font-weight:700;";
+        const openProduct = () => {
+            window.location.href = getProductURL(product.id);
+        };
+        card.setAttribute("role", "link");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", "View " + (product.name || "product") + " details");
+        card.addEventListener("click", openProduct);
+        card.addEventListener("keydown", (event) => {
+            if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                openProduct();
+            }
+        });
 
-        info.append(name, price, returnInfo, button);
-
+        info.append(name, price, trustInfo, button);
         card.append(img, info);
 
         productGrid.appendChild(card);
