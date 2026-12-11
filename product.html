@@ -996,30 +996,6 @@ if (typeof fbq === "function") {
           window.location.href = "checkout.html?" + params.toString();
         };
 
-        // PRODUCT STRUCTURED DATA
-
-        const schema = {
-          "@context": "https://schema.org/",
-          "@type": "Product",
-          "name": product.name,
-          "description": description,
-          "image": galleryUrls,
-          "offers": {
-            "@type": "Offer",
-            "priceCurrency": "INR",
-            "price": product.price,
-            "availability": "https://schema.org/InStock"
-          }
-        };
-
-        const schemaScript = document.createElement("script");
-
-        schemaScript.type = "application/ld+json";
-        schemaScript.textContent = JSON.stringify(schema);
-
-        document.head.appendChild(schemaScript);
-
-
         // SHOW PRODUCT
 
         message.hidden = true;
