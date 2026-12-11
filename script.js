@@ -69,6 +69,8 @@ trackVisitor();
 let products = [];
 let selectedCategory = "all";
 let selectedSubcategory = "all";
+let visibleProductLimit = 8;
+const PRODUCTS_PER_LOAD = 12;
 
 const productGrid = document.getElementById("productGrid");
 const categoryFilters = document.getElementById("categoryFilters");
@@ -111,6 +113,7 @@ async function loadProducts() {
         }));
 
         // Show products immediately; categories can finish loading independently.
+        visibleProductLimit = 8;
         renderProducts(getFilteredProducts());
         loadCategories();
 
@@ -197,6 +200,7 @@ function renderSubcategoryFilters() {
 }
 function filterCategory(category) {
     selectedCategory = category; selectedSubcategory = "all";
+    visibleProductLimit = 8;
     document.querySelectorAll("#categoryFilters .category-card").forEach((card, index) => {
         const cardCategory = card.dataset.category;
         card.classList.toggle("active", cardCategory === category);
@@ -242,13 +246,15 @@ function renderProducts(list) {
     if (!productGrid) return;
     productGrid.hidden = false;
     productGrid.innerHTML = "";
+    const totalProducts = (list || []).length;
+    const visibleProducts = (list || []).slice(0, visibleProductLimit);
 
     if (!list || list.length === 0) {
         productGrid.innerHTML = "<p>No products found.</p>";
         return;
     }
 
-    list.forEach((product, index) => {
+    visibleProducts.forEach((product, index) => {
         const card = document.createElement("div");
         card.className = "product-card";
         card.id = "product-" + product.id;
@@ -290,22 +296,25 @@ function renderProducts(list) {
 
         productGrid.appendChild(card);
     });
+
+    const loadMoreButton = document.getElementById("loadMoreProducts");
+    const remainingProducts = Math.max(0, totalProducts - visibleProducts.length);
+    if (loadMoreButton) {
+        loadMoreButton.hidden = remainingProducts === 0;
+        loadMoreButton.innerHTML = `Load more products <span>＋</span><small>${remainingProducts} more to explore</small>`;
+    }
 }
 
 // SEARCH PRODUCTS
 function searchProducts() {
+    visibleProductLimit = 8;
     renderProducts(getFilteredProducts());
 }
 
 // SHOW ALL PRODUCTS
 function showAllProducts() {
-    selectedCategory = "all";
-    selectedSubcategory = "all";
-
-    const searchInput = document.getElementById("searchInput");
-    if (searchInput) searchInput.value = "";
-
-    filterCategory("all");
+    visibleProductLimit += PRODUCTS_PER_LOAD;
+    renderProducts(getFilteredProducts());
 }
 
 // PRODUCT DETAILS MODAL
