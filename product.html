@@ -438,7 +438,7 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     /* MIVQO product image lightbox */
     .mivqo-image-viewer{display:none;position:fixed;inset:0;z-index:10000;background:rgba(8,12,9,.96);align-items:center;justify-content:center;padding:64px 58px 76px;touch-action:none}
     .mivqo-image-viewer.open{display:flex}
-    .mivqo-viewer-image{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(1);transform-origin:center;user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab}
+    .mivqo-viewer-image{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:translate3d(0,0,0) scale(1);transform-origin:center;user-select:none;-webkit-user-drag:none;touch-action:none;cursor:grab;will-change:transform}
     .mivqo-viewer-close,.mivqo-viewer-nav,.mivqo-viewer-zoom{position:absolute;display:grid;place-items:center;border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:50%;cursor:pointer;backdrop-filter:blur(8px)}
     .mivqo-viewer-close{top:18px;right:18px;width:46px;height:46px;font-size:30px}
     .mivqo-viewer-nav{top:50%;width:46px;height:46px;font-size:30px;transform:translateY(-50%)}
@@ -987,9 +987,11 @@ if (typeof fbq === "function") {
 
 
 
-        // FULL-SCREEN PRODUCT IMAGE VIEWER: thumbnails, arrows, buttons and touch pinch zoom.
+        // PREMIUM IMAGE VIEWER: pinch zoom, drag-to-pan and swipe navigation.
         let viewerIndex = 0;
         let viewerScale = 1;
+        let viewerX = 0;
+        let viewerY = 0;
         const viewer = document.getElementById("mivqoImageViewer");
         const viewerImage = document.getElementById("mivqoViewerImage");
         const viewerCount = document.getElementById("mivqoViewerCount");
@@ -998,12 +1000,29 @@ if (typeof fbq === "function") {
         const viewerPointers = new Map();
         let viewerPinchStart = 0;
         let viewerPinchScale = 1;
+        let viewerPinchCenter = null;
+        let viewerGestureStart = null;
         let lastTapAt = 0;
+        let lastTapMoved = false;
 
-        function setViewerScale(value) {
-          viewerScale = Math.max(1, Math.min(4, value));
-          viewerImage.style.transform = "scale(" + viewerScale + ")";
+        function paintViewerTransform() {
+          viewerImage.style.transform = "translate3d(" + viewerX + "px," + viewerY + "px,0) scale(" + viewerScale + ")";
           viewerImage.style.cursor = viewerScale > 1 ? "grab" : "zoom-in";
+        }
+        function clampViewerPan() {
+          const box = viewerImage.getBoundingClientRect();
+          const baseWidth = box.width / viewerScale;
+          const baseHeight = box.height / viewerScale;
+          const maxX = Math.max(0, (baseWidth * viewerScale - baseWidth) / 2);
+          const maxY = Math.max(0, (baseHeight * viewerScale - baseHeight) / 2);
+          viewerX = Math.max(-maxX, Math.min(maxX, viewerX));
+          viewerY = Math.max(-maxY, Math.min(maxY, viewerY));
+        }
+        function setViewerScale(value, resetPosition = false) {
+          viewerScale = Math.max(1, Math.min(4, value));
+          if (viewerScale === 1 || resetPosition) { viewerX = 0; viewerY = 0; }
+          clampViewerPan();
+          paintViewerTransform();
         }
         function showViewerImage(index) {
           if (!galleryUrls.length) return;
@@ -1015,7 +1034,7 @@ if (typeof fbq === "function") {
           viewerNext.hidden = galleryUrls.length < 2;
           thumbnails.querySelectorAll(".product-thumbnail").forEach((el, i) => el.classList.toggle("active", i === viewerIndex));
           image.src = galleryUrls[viewerIndex];
-          setViewerScale(1);
+          setViewerScale(1, true);
         }
         function openViewer(index) {
           showViewerImage(index);
@@ -1027,7 +1046,8 @@ if (typeof fbq === "function") {
           viewer.classList.remove("open");
           document.body.style.overflow = "";
           viewerPointers.clear();
-          setViewerScale(1);
+          viewerGestureStart = null;
+          setViewerScale(1, true);
         }
         image.addEventListener("click", () => openViewer(Math.max(0, galleryUrls.indexOf(image.src))));
         document.getElementById("mivqoViewerClose").addEventListener("click", closeViewer);
@@ -1041,38 +1061,71 @@ if (typeof fbq === "function") {
           if (event.key === "Escape") closeViewer();
           if (event.key === "ArrowLeft") showViewerImage(viewerIndex - 1);
           if (event.key === "ArrowRight") showViewerImage(viewerIndex + 1);
+          if (event.key === "+" || event.key === "=") setViewerScale(viewerScale + .5);
+          if (event.key === "-") setViewerScale(viewerScale - .5);
         });
         viewerImage.addEventListener("dblclick", event => {
           event.preventDefault();
-          setViewerScale(viewerScale > 1 ? 1 : 2);
+          setViewerScale(viewerScale > 1 ? 1 : 2, viewerScale > 1);
         });
         viewerImage.addEventListener("pointerdown", event => {
+          event.preventDefault();
           viewerImage.setPointerCapture(event.pointerId);
           viewerPointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
-          if (viewerPointers.size === 2) {
+          if (viewerPointers.size === 1) {
+            viewerGestureStart = {x:event.clientX,y:event.clientY,panX:viewerX,panY:viewerY,scale:viewerScale};
+            const now = Date.now();
+            lastTapMoved = false;
+            if (now - lastTapAt < 320) {
+              setViewerScale(viewerScale > 1 ? 1 : 2, viewerScale > 1);
+              lastTapAt = 0;
+            } else lastTapAt = now;
+          } else if (viewerPointers.size === 2) {
             const pts = Array.from(viewerPointers.values());
             viewerPinchStart = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
             viewerPinchScale = viewerScale;
+            viewerPinchCenter = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
           }
-          const now = Date.now();
-          if (now - lastTapAt < 300 && viewerPointers.size === 1) setViewerScale(viewerScale > 1 ? 1 : 2);
-          lastTapAt = now;
         });
         viewerImage.addEventListener("pointermove", event => {
           if (!viewerPointers.has(event.pointerId)) return;
+          const previous = viewerPointers.get(event.pointerId);
           viewerPointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+          if (viewerGestureStart && Math.hypot(event.clientX-viewerGestureStart.x,event.clientY-viewerGestureStart.y)>9) lastTapMoved = true;
           if (viewerPointers.size === 2 && viewerPinchStart > 0) {
             const pts = Array.from(viewerPointers.values());
             const distance = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
-            setViewerScale(viewerPinchScale * distance / viewerPinchStart);
+            const nextScale = Math.max(1,Math.min(4,viewerPinchScale * distance / viewerPinchStart));
+            setViewerScale(nextScale);
+          } else if (viewerPointers.size === 1 && viewerGestureStart) {
+            const dx = event.clientX - viewerGestureStart.x;
+            const dy = event.clientY - viewerGestureStart.y;
+            if (viewerScale > 1) {
+              viewerX = viewerGestureStart.panX + dx;
+              viewerY = viewerGestureStart.panY + dy;
+              clampViewerPan();
+              paintViewerTransform();
+            }
           }
         });
         const endViewerPointer = event => {
+          const wasPinching = viewerPointers.size === 2;
           viewerPointers.delete(event.pointerId);
-          if (viewerPointers.size < 2) viewerPinchStart = 0;
+          if (wasPinching) {
+            viewerPinchStart = 0;
+            viewerGestureStart = null;
+          } else if (viewerGestureStart) {
+            const dx = event.clientX - viewerGestureStart.x;
+            const dy = event.clientY - viewerGestureStart.y;
+            if (viewerScale <= 1.02 && !lastTapMoved && galleryUrls.length > 1 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              showViewerImage(viewerIndex + (dx < 0 ? 1 : -1));
+            }
+            viewerGestureStart = null;
+          }
         };
         viewerImage.addEventListener("pointerup", endViewerPointer);
         viewerImage.addEventListener("pointercancel", endViewerPointer);
+        viewerImage.addEventListener("lostpointercapture", endViewerPointer);
 
         // BUY BUTTON — direct MIVQO checkout
         const buyButton = document.getElementById("buyButton");
