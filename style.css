@@ -1015,3 +1015,17 @@ footer { padding:50px 20px 35px; }
   .products-section .section-heading { margin-bottom: 12px; }
   .search-box { margin: 14px 0 12px; }
 }
+
+
+/* Product card full-area navigation and shopping assurances */
+.product-card { cursor:pointer; }
+.product-card:focus-visible { outline:3px solid #16834a; outline-offset:3px; }
+.product-trust-info {
+  display:flex; flex-wrap:wrap; gap:6px 10px; margin:8px 0 13px;
+  color:#16834a; font-size:10px; line-height:1.5; font-weight:700;
+}
+.product-trust-info span { white-space:nowrap; }
+.product-info button { position:relative; z-index:1; }
+@media(max-width:600px) {
+  .product-trust-info { gap:4px 7px; font-size:9px; }
+}
