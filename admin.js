@@ -492,7 +492,39 @@ function renderSelectedFilePreviews(files) {
     });
 }
 
-$("productImages").addEventListener("change", () => {
+const imageDropZone = $("imageDropZone");
+const productImageInput = $("productImages");
+
+["dragenter", "dragover"].forEach(eventName => {
+    imageDropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        event.stopPropagation();
+        imageDropZone.classList.add("is-dragover");
+    });
+});
+["dragleave", "dragend"].forEach(eventName => {
+    imageDropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!imageDropZone.contains(event.relatedTarget)) imageDropZone.classList.remove("is-dragover");
+    });
+});
+imageDropZone.addEventListener("drop", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    imageDropZone.classList.remove("is-dragover");
+    const droppedFiles = Array.from(event.dataTransfer?.files || []);
+    const imageFiles = droppedFiles.filter(file => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
+    if (!imageFiles.length) { showStatus("Please drop JPG, PNG or WEBP image files.", true); return; }
+    if (imageFiles.length > 8) { showStatus("You can upload up to 8 images.", true); return; }
+    if (imageFiles.some(file => file.size > 5 * 1024 * 1024)) { showStatus("Each image must be 5 MB or smaller.", true); return; }
+    const transfer = new DataTransfer();
+    imageFiles.forEach(file => transfer.items.add(file));
+    productImageInput.files = transfer.files;
+    productImageInput.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+productImageInput.addEventListener("change", () => {
     const files = Array.from($("productImages").files || []);
     if (files.length > 8) {
         $("productImages").value = "";
