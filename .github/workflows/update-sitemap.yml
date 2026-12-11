@@ -1,5 +1,4 @@
-
-name: Update MIVQO Sitemap
+name: Update MIVQO Product and Image Sitemap
 
 on:
   schedule:
@@ -12,12 +11,11 @@ permissions:
 jobs:
   update-sitemap:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate sitemap
+      - name: Generate sitemap with active product images
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
@@ -26,28 +24,34 @@ jobs:
           import os
           import json
           import urllib.request
+          import urllib.parse
           import xml.etree.ElementTree as ET
 
           base = "https://mivqo.github.io/"
           api = os.environ["SUPABASE_URL"].rstrip("/")
           key = os.environ["SUPABASE_KEY"]
 
-          url = api + "/rest/v1/products?select=id&is_active=eq.true&product_type=eq.own&order=created_at.desc"
-
-          request = urllib.request.Request(url, headers={
-              "apikey": key,
-              "Authorization": "Bearer " + key
+          query = urllib.parse.urlencode({
+              "select": "id,image_url,image_urls",
+              "is_active": "eq.true",
+              "product_type": "eq.own",
+              "order": "created_at.desc"
           })
+          request = urllib.request.Request(
+              api + "/rest/v1/products?" + query,
+              headers={"apikey": key, "Authorization": "Bearer " + key}
+          )
 
           with urllib.request.urlopen(request, timeout=30) as response:
               products = json.loads(response.read().decode())
 
-          namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
-          ET.register_namespace("", namespace)
+          sitemap_ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+          image_ns = "http://www.google.com/schemas/sitemap-image/1.1"
+          ET.register_namespace("", sitemap_ns)
+          ET.register_namespace("image", image_ns)
 
-          root = ET.Element("{" + namespace + "}urlset")
-
-          urls = [
+          root = ET.Element("{" + sitemap_ns + "}urlset")
+          static_pages = [
               base,
               base + "privacy-policy.html",
               base + "shipping-policy.html",
@@ -56,34 +60,42 @@ jobs:
               base + "about.html"
           ]
 
-          for product in products:
-              urls.append(
-                  base + "product.html?id=" + str(product["id"])
-              )
+          def add_url(page, images=None):
+              item = ET.SubElement(root, "{" + sitemap_ns + "}url")
+              ET.SubElement(item, "{" + sitemap_ns + "}loc").text = page
+              for image_url in (images or []):
+                  if isinstance(image_url, str) and image_url.startswith(("https://", "http://")):
+                      image = ET.SubElement(item, "{" + image_ns + "}image")
+                      ET.SubElement(image, "{" + image_ns + "}loc").text = image_url
 
-          for page in urls:
-              item = ET.SubElement(
-                  root, "{" + namespace + "}url"
-              )
-              ET.SubElement(
-                  item, "{" + namespace + "}loc"
-              ).text = page
+          for page in static_pages:
+              add_url(page)
+
+          for product in products:
+              product_id = urllib.parse.quote(str(product["id"]), safe="")
+              page = base + "product.html?id=" + product_id
+              image_urls = product.get("image_urls")
+              if not isinstance(image_urls, list):
+                  image_urls = []
+              primary = product.get("image_url")
+              if primary:
+                  image_urls = [primary] + image_urls
+              unique_images = list(dict.fromkeys(image_urls))
+              add_url(page, unique_images)
 
           ET.ElementTree(root).write(
-              "sitemap.xml",
-              encoding="utf-8",
-              xml_declaration=True
+              "sitemap.xml", encoding="utf-8", xml_declaration=True
           )
-
-          print("Sitemap updated:", len(urls), "URLs")
+          print("Sitemap updated:", len(static_pages) + len(products),
+                "URLs and images for", len(products), "active products")
           PY
 
-      - name: Commit sitemap
+      - name: Commit sitemap if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sitemap.xml
           git diff --cached --quiet || (
-            git commit -m "Update product sitemap" &&
+            git commit -m "Update product and image sitemap" &&
             git push
           )
