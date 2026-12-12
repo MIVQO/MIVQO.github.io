@@ -276,6 +276,7 @@ function renderProducts(list) {
         info.className = "product-info";
 
         const name = document.createElement("h3");
+        name.className = "product-card-name";
         name.textContent = product.name || "Product";
 
         const price = document.createElement("div");
