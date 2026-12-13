@@ -415,6 +415,45 @@
             .navbar > div a { font-size:11px; padding:8px 9px; }
         }
 
+
+        /* MIVQO ADMIN WORKSPACE — section-based navigation */
+        #dashboard { display:none; grid-template-columns:228px minmax(0,1fr); gap:0 22px; align-items:start; }
+        #dashboard > .admin-box:first-child { grid-column:1 / -1; }
+        .admin-sidebar { grid-column:1; grid-row:2 / span 4; position:sticky; top:18px; display:flex; flex-direction:column; gap:7px; padding:17px 12px; background:#fff; border:1px solid #e5ece6; border-radius:16px; box-shadow:0 6px 22px rgba(22,55,33,.04); }
+        .admin-sidebar-label { padding:5px 11px 10px; color:#9aa69d; font-size:10px; font-weight:800; letter-spacing:1.5px; }
+        .admin-nav-item { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:0 13px; border:0; border-radius:10px; background:transparent; color:#59675e; text-align:left; font:600 13px Inter,sans-serif; cursor:pointer; transition:background .18s,color .18s,transform .18s; }
+        .admin-nav-item > span:first-child { display:grid; place-items:center; width:22px; font-size:18px; color:#829087; }
+        .admin-nav-item:hover { background:#f3f8f4; color:#176b3c; }
+        .admin-nav-item.active { background:#eaf5ed; color:#126b3d; font-weight:800; }
+        .admin-nav-item.active > span:first-child { color:#16834a; }
+        .admin-sidebar-bottom { display:flex; align-items:center; gap:8px; margin-top:12px; padding:14px 11px 3px; border-top:1px solid #edf1ed; color:#87938a; font-size:11px; }
+        .admin-online-dot { width:7px; height:7px; border-radius:50%; background:#28a35e; box-shadow:0 0 0 3px #28a35e18; }
+        #dashboard > [data-admin-panel] { grid-column:2; width:100%; min-width:0; margin:0 0 22px; }
+        #dashboard > [data-admin-panel][hidden] { display:none !important; }
+        #dashboard > [data-admin-panel]:not([hidden]) { display:block; }
+        #dashboard > [data-admin-panel] > h2 { margin-bottom:14px; }
+        #dashboard > [data-admin-panel] .admin-form { max-width:100%; }
+        #dashboard > [data-admin-panel="products"] #adminProductList { display:grid; grid-template-columns:1fr; gap:10px; }
+        #dashboard > [data-admin-panel="categories"] #adminCategoryList { grid-template-columns:1fr; }
+        #dashboard > [data-admin-panel="overview"] .visitor-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        @media(max-width:900px) {
+          #dashboard { grid-template-columns:190px minmax(0,1fr); gap:0 14px; }
+          .admin-sidebar { padding:13px 9px; }
+          .admin-nav-item { padding:0 9px; font-size:12px; }
+          #dashboard > [data-admin-panel] { padding:20px; }
+          #dashboard > [data-admin-panel="overview"] .visitor-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        }
+        @media(max-width:640px) {
+          #dashboard { display:none; grid-template-columns:minmax(0,1fr); gap:12px; }
+          #dashboard > .admin-box:first-child { grid-column:1; margin-bottom:0; }
+          .admin-sidebar { grid-column:1; grid-row:auto; position:static; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; padding:9px; border-radius:13px; }
+          .admin-sidebar-label,.admin-sidebar-bottom { display:none; }
+          .admin-nav-item { min-height:58px; padding:7px 3px; flex-direction:column; justify-content:center; gap:3px; text-align:center; font-size:10px; }
+          .admin-nav-item > span:first-child { width:auto; font-size:17px; }
+          #dashboard > [data-admin-panel] { grid-column:1; margin:0; padding:17px; border-radius:13px; }
+          #dashboard > [data-admin-panel="overview"] .visitor-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        }
+
     </style>
 
 </head>
@@ -473,8 +512,17 @@
             </div>
 
 
+            <aside class="admin-sidebar" aria-label="Admin navigation">
+                <div class="admin-sidebar-label">WORKSPACE</div>
+                <button type="button" class="admin-nav-item active" data-admin-view="overview"><span>▦</span><span>Overview</span></button>
+                <button type="button" class="admin-nav-item" data-admin-view="add-product"><span>＋</span><span>Add Product</span></button>
+                <button type="button" class="admin-nav-item" data-admin-view="categories"><span>▤</span><span>Categories</span></button>
+                <button type="button" class="admin-nav-item" data-admin-view="products"><span>▣</span><span>All Products</span></button>
+                <div class="admin-sidebar-bottom"><span class="admin-online-dot"></span> Store workspace</div>
+            </aside>
+
             <!-- VISITOR DASHBOARD -->
-            <div class="admin-box" id="visitorDashboard">
+            <div class="admin-box" id="visitorDashboard" data-admin-panel="overview">
 
                 <h2>Website Visitor Analytics</h2>
 
@@ -544,7 +592,7 @@
 
 
             <!-- CATEGORY MANAGEMENT -->
-            <div class="admin-box">
+            <div class="admin-box" data-admin-panel="categories">
 
                 <h2>Manage Categories</h2>
 
@@ -590,7 +638,7 @@
 
 
             <!-- ADD / EDIT PRODUCT -->
-            <div class="admin-box">
+            <div class="admin-box" data-admin-panel="add-product">
 
                 <h2 id="formTitle">Add New Product</h2>
 
@@ -711,7 +759,7 @@
 
 
             <!-- MANAGE PRODUCTS -->
-            <div class="admin-box">
+            <div class="admin-box" data-admin-panel="products">
 
                 <h2>Manage Products</h2>
 
