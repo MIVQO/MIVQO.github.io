@@ -29,7 +29,7 @@ async function showDashboard() {
     dashboardLoading = true;
 
     $("loginSection").style.display = "none";
-    $("dashboard").style.display = "block";
+    $("dashboard").style.display = "grid";
 
     try {
         await loadCategories();
@@ -644,6 +644,7 @@ $("productForm").addEventListener("submit", async event => {
 
 // EDIT PRODUCT
 function editProduct(product) {
+    setAdminView("add-product");
     $("productId").value = product.id;
     $("productName").value = product.name;
     $("productPrice").value = product.price;
@@ -1056,6 +1057,26 @@ supabaseClient.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
         showLogin();
     }
+});
+
+
+/* ADMIN SECTION NAVIGATION — keeps existing forms and handlers intact */
+function setAdminView(view) {
+    const allowed = ["overview", "add-product", "categories", "products"];
+    const selected = allowed.includes(view) ? view : "overview";
+    document.querySelectorAll("#dashboard [data-admin-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.adminPanel !== selected;
+    });
+    document.querySelectorAll("#dashboard [data-admin-view]").forEach(button => {
+        const active = button.dataset.adminView === selected;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-current", active ? "page" : "false");
+    });
+    const target = document.querySelector('#dashboard [data-admin-panel="' + selected + '"]');
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.querySelectorAll("#dashboard [data-admin-view]").forEach(button => {
+    button.addEventListener("click", () => setAdminView(button.dataset.adminView));
 });
 
 // RESTORE SESSION WHEN THE PAGE OPENS
