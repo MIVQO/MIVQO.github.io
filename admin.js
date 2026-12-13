@@ -1079,5 +1079,8 @@ document.querySelectorAll("#dashboard [data-admin-view]").forEach(button => {
     button.addEventListener("click", () => setAdminView(button.dataset.adminView));
 });
 
+// Open the analytics overview by default after a successful login.
+setAdminView("overview");
+
 // RESTORE SESSION WHEN THE PAGE OPENS
 verifyAdmin();
