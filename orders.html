@@ -42,7 +42,10 @@ let loginInProgress=false, authRun=0;
 function showLogin(message=""){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent=message}
 function setOrdersView(view){const panel=(view==="new"||view==="returns"||view==="orders")?"orders":view;document.querySelectorAll("[data-orders-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.ordersPanel!==panel));document.querySelectorAll("[data-orders-view]").forEach(b=>b.classList.toggle("active",b.dataset.ordersView===view));if(view==="new")activeCategory="new";else if(view==="returns")activeCategory="return_requested";else if(view==="orders")activeCategory="all";if(panel==="orders"){renderTabs();renderOrderCards()}}
 document.querySelectorAll("[data-orders-view]").forEach(b=>b.addEventListener("click",()=>setOrdersView(b.dataset.ordersView)));
-function showDashboard(){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");setOrdersView("overview")}
+let orderRealtimeChannel=null;
+function watchOrderChanges(){if(orderRealtimeChannel)return;orderRealtimeChannel=db.channel("mivqo-orders-workspace-notifications").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>loadOrders()).subscribe()}
+async function stopOrderChanges(){if(orderRealtimeChannel){await db.removeChannel(orderRealtimeChannel);orderRealtimeChannel=null}}
+function showDashboard(){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");setOrdersView("overview");watchOrderChanges()}
 async function verify(signedInUser=null){
  const run=++authRun;
  try{
@@ -133,7 +136,7 @@ function renderOrderCards(){
  });
 }
 async function saveOrder(id){const msg=$("msg-"+id);msg.textContent="Saving…";const update={order_status:$("status-"+id).value,payment_status:$("payment-"+id).value,tracking_note:$("note-"+id).value.trim(),updated_at:new Date().toISOString()};const {error}=await db.from("orders").update(update).eq("id",id);if(error){msg.textContent=error.message;return}msg.textContent="Saved";await loadOrders()}
-async function loadOrders(){$("ordersList").textContent="Loading…";const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});if(error){$("ordersList").textContent=error.message;return}allOrders=data||[];$("total").textContent=allOrders.length;$("new").textContent=categoryCount("new");$("processing").textContent=allOrders.filter(o=>["confirmed","processing","shipped","out_for_delivery"].includes(o.order_status)).length;$("delivered").textContent=categoryCount("delivered");$("returnRequests").textContent=categoryCount("return_requested");renderTabs();renderOrderCards()}
+$("refresh").addEventListener("click",loadOrders);\nasync function loadOrders(){$("ordersList").textContent="Loading…";const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});if(error){$("ordersList").textContent=error.message;return}allOrders=data||[];$("total").textContent=allOrders.length;$("new").textContent=categoryCount("new");$("processing").textContent=allOrders.filter(o=>["confirmed","processing","shipped","out_for_delivery"].includes(o.order_status)).length;$("delivered").textContent=categoryCount("delivered");$("returnRequests").textContent=categoryCount("return_requested");renderTabs();renderOrderCards()}
 // Keep the Orders Dashboard session consistent with the Product Admin.
 $("logout").addEventListener("click", async () => {
  const {error}=await db.auth.signOut();
