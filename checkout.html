@@ -18,7 +18,7 @@ fbq('init','1116796794514593');fbq('track','PageView');
 </head><body>
 <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1116796794514593&ev=PageView&noscript=1"/></noscript>
 <header><a class="logo" href="index.html">MIVQO</a><a href="account.html">Track Order</a></header>
-<main><h1>Complete your order</h1><p class="muted">Add your delivery details. Payment method: Cash on Delivery.</p>
+<main><h1>Complete your order</h1><p class="muted" id="checkoutPaymentIntro">Add your delivery details and choose an available payment method.</p>
 <div class="layout" id="checkoutLayout">
 <section class="panel"><h2>Delivery details</h2><form id="orderForm">
 <div class="field"><label for="name">Full name *</label><input id="name" autocomplete="name" required maxlength="100"></div>
@@ -28,7 +28,7 @@ fbq('init','1116796794514593');fbq('track','PageView');
 <div class="two"><div class="field"><label for="city">City / Town *</label><input id="city" required maxlength="100"></div><div class="field"><label for="district">District *</label><input id="district" required maxlength="100"></div></div>
 <div class="two"><div class="field"><label for="state">State *</label><input id="state" value="Kerala" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div></div>
 <h2>Payment method</h2>
-<label class="pay-option"><input type="radio" name="payment" value="cod" checked><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>
+<div id="paymentOptions"><p class="muted">Loading payment options...</p></div>
 <button class="submit" id="placeOrder" type="submit">Place Order</button><div id="successBox" hidden style="margin-top:12px"></div><div id="error" class="error" role="alert"></div>
 <p class="notice">By placing this order, you confirm that the delivery details are correct. Delivery charges, if any, will be confirmed by MIVQO before dispatch.</p>
 </form></section>
@@ -38,9 +38,18 @@ fbq('init','1116796794514593');fbq('track','PageView');
 const db=window.supabase.createClient("https://ysufdooypagdusicjrfv.supabase.co","sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO");
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 let orderItems=[];
+let availablePaymentMode="cod";
 function cart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
+ const {data:settings,error:settingsError}=await db.from("store_settings").select("payment_mode").eq("id","store").single();
+ if(settingsError)throw settingsError;
+ availablePaymentMode=settings?.payment_mode||"cod";
+ const options=[];
+ if(availablePaymentMode==="cod"||availablePaymentMode==="both") options.push('<label class="pay-option"><input type="radio" name="payment" value="cod" '+(availablePaymentMode==="cod"?'checked':'')+'><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>');
+ if(availablePaymentMode==="upi"||availablePaymentMode==="both") options.push('<label class="pay-option"><input type="radio" name="payment" value="upi" '+(availablePaymentMode==="upi"?'checked':'')+'><span><b>Prepaid</b><br><small class="muted">Place your order now. MIVQO will confirm payment with you on WhatsApp.</small></span></label>');
+ document.getElementById("paymentOptions").innerHTML=options.join("");
+ document.getElementById("checkoutPaymentIntro").textContent=availablePaymentMode==="cod"?"Cash on Delivery is currently available.":availablePaymentMode==="upi"?"Prepaid orders are confirmed manually by MIVQO through WhatsApp.":"Choose Cash on Delivery or Prepaid.";
  const params=new URLSearchParams(location.search),one=params.get("product");
  let raw=one?[{id:one,quantity:Math.max(1,Math.min(99,Number(params.get("quantity"))||1))}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
@@ -68,7 +77,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!orderItems.length){err.textContent="No valid products found in this order.";return}
  btn.disabled=true;btn.textContent="Placing order…";btn.setAttribute("aria-busy","true");err.textContent="Your order is being submitted. Please do not refresh or press Back.";
  const value=id=>document.getElementById(id).value.trim();
- const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:"cod",items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity,name:p.name,price:p.price,size:p.size||null,color:p.color||null}))};
+ const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:(document.querySelector('input[name="payment"]:checked')?.value||"cod"),items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity,name:p.name,price:p.price,size:p.size||null,color:p.color||null}))};
  try{
   const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
   payload.order_number=orderNumber;
@@ -81,13 +90,13 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
   if(!new URLSearchParams(location.search).get("product"))localStorage.removeItem("mivqo_cart");
   document.getElementById("successBox").hidden=false;
   document.getElementById("successBox").className="success";
-  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your order has been received by MIVQO.</p><div class="order-id-box"><div><div class="muted">YOUR ORDER ID</div><div class="order-id-value" id="confirmedOrderId">'+esc(orderNumber)+'</div></div><button class="copy-btn" id="copyOrderId" type="button">Copy Order ID</button></div><div class="important-note"><b>IMPORTANT – PLEASE SAVE THIS!</b><br>Copy or take a screenshot of your Order ID. You will need BOTH this Order ID and your mobile number to check your order status later on the Track Order page. Do not lose this Order ID.</div><p>Order total: <b>'+money(total)+'</b></p><p class="muted">Payment: Cash on Delivery. Pay when your order is delivered.</p><a href="account.html">Track your order</a> &nbsp; | &nbsp; <a href="index.html">Continue shopping</a>';
+  document.getElementById("successBox").innerHTML='<strong>Order placed successfully!</strong><p>Your order has been received by MIVQO.</p><div class="order-id-box"><div><div class="muted">YOUR ORDER ID</div><div class="order-id-value" id="confirmedOrderId">'+esc(orderNumber)+'</div></div><button class="copy-btn" id="copyOrderId" type="button">Copy Order ID</button></div><div class="important-note"><b>IMPORTANT – PLEASE SAVE THIS!</b><br>Copy or take a screenshot of your Order ID. You will need BOTH this Order ID and your mobile number to check your order status later on the Track Order page. Do not lose this Order ID.</div><p>Order total: <b>'+money(total)+'</b></p><p class="muted">Payment: ' + (payload.payment_method==="upi" ? 'PREPAID — payment confirmation will be handled manually by MIVQO via WhatsApp.' : 'Cash on Delivery — pay when your order is delivered.') + '</p><a href="account.html">Track your order</a> &nbsp; | &nbsp; <a href="index.html">Continue shopping</a>';
   btn.textContent="Order Placed Successfully";btn.disabled=true;btn.removeAttribute("aria-busy");
   const copyOrderId=async(copyBtn,targetId)=>{try{await navigator.clipboard.writeText(orderNumber);copyBtn.textContent="Copied!";}catch(_){const range=document.createRange();range.selectNodeContents(document.getElementById(targetId));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);copyBtn.textContent="Select and copy";}};
   document.getElementById("copyOrderId").addEventListener("click",()=>copyOrderId(document.getElementById("copyOrderId"),"confirmedOrderId"));
-  if(typeof fbq==="function")fbq("track","Purchase",{content_ids:orderItems.map(p=>String(p.product_id)),content_type:"product",num_items:orderItems.reduce((n,p)=>n+p.quantity,0),value:total,currency:"INR"},{eventID:orderNumber});
+  if(payload.payment_method==="cod" && typeof fbq==="function")fbq("track","Purchase",{content_ids:orderItems.map(p=>String(p.product_id)),content_type:"product",num_items:orderItems.reduce((n,p)=>n+p.quantity,0),value:total,currency:"INR"},{eventID:orderNumber});
   const readCookie=name=>{const entry=document.cookie.split("; ").find(x=>x.startsWith(name+"="));return entry?decodeURIComponent(entry.slice(name.length+1)):""};
-  fetch("https://ysufdooypagdusicjrfv.supabase.co/functions/v1/meta-capi-purchase",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO"},body:JSON.stringify({order_number:orderNumber,fbp:readCookie("_fbp"),fbc:readCookie("_fbc"),event_source_url:location.href})}).then(async response=>{if(!response.ok)console.warn("Meta server-side Purchase event was not accepted:",await response.text())}).catch(error=>console.warn("Meta server-side Purchase event could not be sent:",error));
+  if(payload.payment_method==="cod") fetch("https://ysufdooypagdusicjrfv.supabase.co/functions/v1/meta-capi-purchase",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_gIRNdakUJshJhb3UGzu4sg_e0GLMcsO"},body:JSON.stringify({order_number:orderNumber,fbp:readCookie("_fbp"),fbc:readCookie("_fbc"),event_source_url:location.href})}).then(async response=>{if(!response.ok)console.warn("Meta server-side Purchase event was not accepted:",await response.text())}).catch(error=>console.warn("Meta server-side Purchase event could not be sent:",error));
  }catch(ex){err.textContent=ex.name==="AbortError"?"The order request timed out. Please check My Account using your Order ID and mobile number before trying again, to avoid placing a duplicate order.":(ex.message||"Unable to place order. Please try again.");btn.disabled=false;btn.removeAttribute("aria-busy");btn.textContent="Try Again"}
 });
 load().catch(e=>{document.getElementById("items").textContent=e.message;document.getElementById("placeOrder").disabled=true});
