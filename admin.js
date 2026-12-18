@@ -187,6 +187,15 @@ async function loadProductSubcategories(selected = "") {
     select.disabled = false; select.value = selected || "";
 }
 $("productCategory").addEventListener("change", () => loadProductSubcategories());
+
+function updateReturnPolicyFields() {
+    const available = $("productReturnStatus").value === "yes";
+    $("returnDaysGroup").hidden = !available;
+    $("customReturnDaysGroup").hidden = !available || $("productReturnDays").value !== "custom";
+}
+$("productReturnStatus").addEventListener("change", updateReturnPolicyFields);
+$("productReturnDays").addEventListener("change", updateReturnPolicyFields);
+updateReturnPolicyFields();
 $("categoryForm").addEventListener("submit", async event => {
     event.preventDefault(); const name = $("newCategoryName").value.trim();
     if (!name) return showCategoryStatus("Please enter a category name.", true);
@@ -608,6 +617,10 @@ $("productForm").addEventListener("submit", async event => {
             subcategory: $("productSubcategory").value || null,
             description: $("productDescription").value.trim(),
             payment_mode: $("productPaymentMode").value || "cod",
+            return_available: $("productReturnStatus").value === "yes",
+            return_days: $("productReturnStatus").value !== "yes" ? null :
+                ($("productReturnDays").value === "custom" ? Number($("customReturnDays").value) : Number($("productReturnDays").value)),
+            return_conditions: $("productReturnStatus").value === "yes" ? ($("productReturnConditions").value.trim() || null) : null,
             product_type: "own",
             image_url: imageUrls[0] || null,
             image_urls: imageUrls,
@@ -623,6 +636,9 @@ $("productForm").addEventListener("submit", async event => {
         };
 
         if (!product.category) throw new Error("Please select a category.");
+        if (product.return_available && (!Number.isInteger(product.return_days) || product.return_days < 1 || product.return_days > 365)) {
+            throw new Error("Enter a valid return period between 1 and 365 days.");
+        }
         let result;
         if (id) {
             result = await supabaseClient.from("products").update(product).eq("id", id);
@@ -653,6 +669,11 @@ function editProduct(product) {
     loadProductSubcategories(product.subcategory || "");
     $("productDescription").value = product.description || "";
     $("productPaymentMode").value = product.payment_mode || "cod";
+    $("productReturnStatus").value = product.return_available === false ? "no" : "yes";
+    $("productReturnDays").value = [3, 6, 7, 10, 15, 30].includes(Number(product.return_days)) ? String(product.return_days) : "custom";
+    $("customReturnDays").value = product.return_days && ![3, 6, 7, 10, 15, 30].includes(Number(product.return_days)) ? product.return_days : "";
+    $("productReturnConditions").value = product.return_conditions || "";
+    updateReturnPolicyFields();
     $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
     $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
 
@@ -681,6 +702,11 @@ function editProduct(product) {
 // RESET FORM
 function resetForm() {
     $("productForm").reset();
+    $("productReturnStatus").value = "yes";
+    $("productReturnDays").value = "6";
+    $("customReturnDays").value = "";
+    $("productReturnConditions").value = "";
+    updateReturnPolicyFields();
     $("productId").value = "";
     $("productSubcategory").innerHTML = '<option value="">No subcategory</option>';
     $("productSubcategory").disabled = true;
