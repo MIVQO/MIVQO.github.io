@@ -35,6 +35,7 @@ async function showDashboard() {
         await loadCategories();
         await loadAdminProducts();
         await loadVisitorAnalytics();
+        await loadPaymentSettings();
     } finally {
         dashboardLoading = false;
     }
@@ -1060,9 +1061,53 @@ supabaseClient.auth.onAuthStateChange((event) => {
 });
 
 
+// PAYMENT SETTINGS
+async function loadPaymentSettings() {
+    const status = $("paymentSettingsStatus");
+    try {
+        const { data, error } = await supabaseClient
+            .from("store_settings")
+            .select("payment_mode")
+            .eq("id", "store")
+            .single();
+        if (error) throw error;
+        $("paymentMode").value = data.payment_mode || "cod";
+        if (status) status.textContent = "";
+    } catch (error) {
+        if (status) {
+            status.textContent = "Could not load payment settings: " + error.message;
+            status.style.color = "#c0392b";
+        }
+    }
+}
+
+$("paymentSettingsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("savePaymentMode");
+    const status = $("paymentSettingsStatus");
+    button.disabled = true;
+    button.textContent = "Saving...";
+    status.textContent = "";
+    try {
+        const { error } = await supabaseClient
+            .from("store_settings")
+            .update({ payment_mode: $("paymentMode").value, updated_at: new Date().toISOString() })
+            .eq("id", "store");
+        if (error) throw error;
+        status.textContent = "Payment settings saved successfully.";
+        status.style.color = "#16834a";
+    } catch (error) {
+        status.textContent = "Could not save payment settings: " + error.message;
+        status.style.color = "#c0392b";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save Payment Settings";
+    }
+});
+
 /* ADMIN SECTION NAVIGATION — keeps existing forms and handlers intact */
 function setAdminView(view) {
-    const allowed = ["overview", "add-product", "categories", "products"];
+    const allowed = ["overview", "add-product", "categories", "products", "payment-settings"];
     const selected = allowed.includes(view) ? view : "overview";
     document.querySelectorAll("#dashboard [data-admin-panel]").forEach(panel => {
         panel.hidden = panel.dataset.adminPanel !== selected;
