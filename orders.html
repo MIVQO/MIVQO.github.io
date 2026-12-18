@@ -130,6 +130,7 @@ function renderOrderCards(){
  if(!list.length){$("ordersList").textContent="No orders in this category.";return;}
  $("ordersList").innerHTML=list.map(o=>{
   const id=esc(o.id),link=trackingUrl(o);
+  const returnPolicy=orderReturnPolicy(o);
   const phone=String(o.customer_phone||"").split("").filter(ch=>ch>="0"&&ch<="9").join("");
   const waPhone=phone.length===10?"91"+phone:phone;
   const msg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" is confirmed. Track it here: "+link+"\n\n✨ Discover more at MIVQO: https://mivqo.github.io/\n📸 Follow us on Instagram: https://www.instagram.com/_mivqo_?jplx=ejRnZWdoMTRjcXFl\n\nMIVQO – More Than Just Shopping";
