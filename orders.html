@@ -168,7 +168,36 @@ function renderOrderCards(){
 }
 async function saveOrder(id){const msg=$("msg-"+id);msg.textContent="Saving…";const update={order_status:$("status-"+id).value,payment_status:$("payment-"+id).value,tracking_note:$("note-"+id).value.trim(),updated_at:new Date().toISOString()};const {error}=await db.from("orders").update(update).eq("id",id);if(error){msg.textContent=error.message;return}msg.textContent="Saved";await loadOrders()}
 $("refresh").addEventListener("click",loadOrders);
-async function loadOrders(){$("ordersList").textContent="Loading…";const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});if(error){$("ordersList").textContent=error.message;return}allOrders=data||[];$("total").textContent=allOrders.length;$("new").textContent=categoryCount("new");$("processing").textContent=allOrders.filter(o=>["confirmed","processing","shipped","out_for_delivery"].includes(o.order_status)).length;$("delivered").textContent=categoryCount("delivered");$("returnRequests").textContent=categoryCount("return_requested");renderTabs();renderOrderCards()}
+async function loadOrders(){
+ $("ordersList").textContent="Loading…";
+ const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
+ if(error){$("ordersList").textContent=error.message;return}
+ allOrders=data||[];
+ // Some existing order records do not contain the per-item return policy snapshot.
+ // Fill only missing policy fields from the current product record, preserving any snapshot already saved.
+ const productIds=[...new Set(allOrders.flatMap(o=>(Array.isArray(o.items)?o.items:[]).map(i=>i.product_id).filter(Boolean).map(String)))];
+ if(productIds.length){
+  const {data:products,error:productError}=await db.from("products").select("id,return_available,return_days,return_conditions").in("id",productIds);
+  if(productError)console.warn("Could not load product return policies:",productError.message);
+  const policyById=new Map((products||[]).map(p=>[String(p.id),p]));
+  allOrders=allOrders.map(o=>({...o,items:(Array.isArray(o.items)?o.items:[]).map(item=>{
+   const product=policyById.get(String(item.product_id||""));
+   if(!product)return item;
+   return {
+    ...item,
+    return_available:item.return_available===undefined?product.return_available:item.return_available,
+    return_days:item.return_days===undefined?product.return_days:item.return_days,
+    return_conditions:item.return_conditions===undefined?product.return_conditions:item.return_conditions
+   };
+  })}));
+ }
+ $("total").textContent=allOrders.length;
+ $("new").textContent=categoryCount("new");
+ $("processing").textContent=allOrders.filter(o=>["confirmed","processing","shipped","out_for_delivery"].includes(o.order_status)).length;
+ $("delivered").textContent=categoryCount("delivered");
+ $("returnRequests").textContent=categoryCount("return_requested");
+ renderTabs();renderOrderCards();
+}
 // Keep the Orders Dashboard session consistent with the Product Admin.
 $("logout").addEventListener("click", async () => {
  const {error}=await db.auth.signOut();
