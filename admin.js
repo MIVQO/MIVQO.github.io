@@ -35,7 +35,6 @@ async function showDashboard() {
         await loadCategories();
         await loadAdminProducts();
         await loadVisitorAnalytics();
-        await loadPaymentSettings();
     } finally {
         dashboardLoading = false;
     }
@@ -608,6 +607,7 @@ $("productForm").addEventListener("submit", async event => {
             category: $("productCategory").value,
             subcategory: $("productSubcategory").value || null,
             description: $("productDescription").value.trim(),
+            payment_mode: $("productPaymentMode").value || "cod",
             product_type: "own",
             image_url: imageUrls[0] || null,
             image_urls: imageUrls,
@@ -652,6 +652,7 @@ function editProduct(product) {
     $("productCategory").value = product.category || "";
     loadProductSubcategories(product.subcategory || "");
     $("productDescription").value = product.description || "";
+    $("productPaymentMode").value = product.payment_mode || "cod";
     $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
     $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
 
@@ -1061,53 +1062,9 @@ supabaseClient.auth.onAuthStateChange((event) => {
 });
 
 
-// PAYMENT SETTINGS
-async function loadPaymentSettings() {
-    const status = $("paymentSettingsStatus");
-    try {
-        const { data, error } = await supabaseClient
-            .from("store_settings")
-            .select("payment_mode")
-            .eq("id", "store")
-            .single();
-        if (error) throw error;
-        $("paymentMode").value = data.payment_mode || "cod";
-        if (status) status.textContent = "";
-    } catch (error) {
-        if (status) {
-            status.textContent = "Could not load payment settings: " + error.message;
-            status.style.color = "#c0392b";
-        }
-    }
-}
-
-$("paymentSettingsForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    const button = $("savePaymentMode");
-    const status = $("paymentSettingsStatus");
-    button.disabled = true;
-    button.textContent = "Saving...";
-    status.textContent = "";
-    try {
-        const { error } = await supabaseClient
-            .from("store_settings")
-            .update({ payment_mode: $("paymentMode").value, updated_at: new Date().toISOString() })
-            .eq("id", "store");
-        if (error) throw error;
-        status.textContent = "Payment settings saved successfully.";
-        status.style.color = "#16834a";
-    } catch (error) {
-        status.textContent = "Could not save payment settings: " + error.message;
-        status.style.color = "#c0392b";
-    } finally {
-        button.disabled = false;
-        button.textContent = "Save Payment Settings";
-    }
-});
-
 /* ADMIN SECTION NAVIGATION — keeps existing forms and handlers intact */
 function setAdminView(view) {
-    const allowed = ["overview", "add-product", "categories", "products", "payment-settings"];
+    const allowed = ["overview", "add-product", "categories", "products"];
     const selected = allowed.includes(view) ? view : "overview";
     document.querySelectorAll("#dashboard [data-admin-panel]").forEach(panel => {
         panel.hidden = panel.dataset.adminPanel !== selected;
