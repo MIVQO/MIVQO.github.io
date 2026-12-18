@@ -518,6 +518,7 @@
                 <button type="button" class="admin-nav-item" data-admin-view="add-product"><span>＋</span><span>Add Product</span></button>
                 <button type="button" class="admin-nav-item" data-admin-view="categories"><span>▤</span><span>Categories</span></button>
                 <button type="button" class="admin-nav-item" data-admin-view="products"><span>▣</span><span>All Products</span></button>
+                <button type="button" class="admin-nav-item" data-admin-view="payment-settings"><span>₹</span><span>Payment Settings</span></button>
                 <div class="admin-sidebar-bottom"><span class="admin-online-dot"></span> Store workspace</div>
             </aside>
 
@@ -758,6 +759,23 @@
             </div>
 
 
+            <!-- PAYMENT SETTINGS -->
+            <div class="admin-box" data-admin-panel="payment-settings">
+                <h2>Payment Settings</h2>
+                <p style="font-size:13px;color:#777;margin-bottom:18px;">Choose which payment methods customers can use at checkout. Prepaid orders are placed immediately and payment is confirmed manually by you through WhatsApp.</p>
+                <form id="paymentSettingsForm" class="admin-form">
+                    <label for="paymentMode">Available payment methods</label>
+                    <select id="paymentMode" required>
+                        <option value="cod">COD Only</option>
+                        <option value="both">Prepaid + COD</option>
+                        <option value="upi">Prepaid Only</option>
+                    </select>
+                    <p style="font-size:12px;color:#78847b;line-height:1.6;">Prepaid means the customer can place the order without paying online. The order appears in Orders Dashboard as PREPAID with payment status PENDING. Confirm payment on WhatsApp, then manually change Payment status to PAID.</p>
+                    <button class="admin-btn" id="savePaymentMode" type="submit">Save Payment Settings</button>
+                    <p id="paymentSettingsStatus" role="status" style="margin-top:12px;font-size:13px;"></p>
+                </form>
+            </div>
+
             <!-- MANAGE PRODUCTS -->
             <div class="admin-box" data-admin-panel="products">
 
@@ -778,7 +796,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- ADMIN JAVASCRIPT -->
-    <script src="admin.js?v=20261213-1"></script>
+    <script src="admin.js?v=20261218-payment1"></script>
 
 </body>
 </html>
