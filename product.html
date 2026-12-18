@@ -528,7 +528,8 @@ fbq('init', '1116796794514593');
         </div>
 
         <div class="product-perks" aria-label="Shopping information">
-          <div class="perk"><span class="perk-mark">✓</span><span>6 Days Return Available after delivery</span></div>
+          <div class="perk" id="returnPolicyPerk"><span class="perk-mark">✓</span><span id="returnPolicyText">6 Days Return Available after delivery</span></div>
+          <div class="perk" id="returnConditionsPerk" hidden><span class="perk-mark">i</span><span id="returnConditionsText"></span></div>
           <div class="perk"><span class="perk-mark">✓</span><span>Order directly through MIVQO</span></div>
           <div class="perk"><span class="perk-mark">✓</span><span>Delivery details and charges confirmed before order confirmation</span></div>
           <div class="perk"><span class="perk-mark">✓</span><span>Need help? Contact us through WhatsApp</span></div>
@@ -820,6 +821,20 @@ fbq('init', '1116796794514593');
 
         const product = data;
         currentProduct = product;
+
+        const returnAvailable = product.return_available !== false;
+        const returnDays = Number(product.return_days) || 6;
+        document.getElementById("returnPolicyText").textContent = returnAvailable
+          ? returnDays + " Days Return Available after delivery"
+          : "No Return Available";
+        const returnConditions = (product.return_conditions || "").trim();
+        const returnConditionsPerk = document.getElementById("returnConditionsPerk");
+        if (returnAvailable && returnConditions) {
+          document.getElementById("returnConditionsText").textContent = "Conditions: " + returnConditions;
+          returnConditionsPerk.hidden = false;
+        } else {
+          returnConditionsPerk.hidden = true;
+        }
 
         // Add structured Product data for search engines after the product record loads.
         const productSchema = {
