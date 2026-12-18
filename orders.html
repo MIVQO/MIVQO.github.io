@@ -123,6 +123,8 @@ function renderOrderCards(){
   const wa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(msg);
   const deliveryMsg="Hello "+o.customer_name+"! Your MIVQO order "+o.order_number+" has been delivered successfully. Thank you for shopping with MIVQO!\n\nYou have a 6-day return window from the delivery date. If you wish to return the product, submit your return request within 6 days using this link:\n"+link+"\n\nEnter your Order ID and registered mobile number to submit the request. After 6 days, the return period will expire.\n\n✨ Discover more at MIVQO: https://mivqo.github.io/\n📸 Follow us on Instagram: https://www.instagram.com/_mivqo_?jplx=ejRnZWdoMTRjcXFl\n\nMIVQO – More Than Just Shopping";
   const deliveryWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(deliveryMsg);
+  const prepaidMsg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" has been received. Please complete the prepaid payment of "+money(Number(o.total_amount||0))+" using the QR code shared separately. After completing the payment, please send the payment screenshot or transaction reference here so we can confirm your order. Thank you, MIVQO!";
+  const prepaidWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(prepaidMsg);
   const itemHtml=(o.items||[]).map(i=>'<div class="order-item-line"><b>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity)+'</b><div class="order-item-variants"><span>Size: <strong>'+(i.size?esc(i.size):"—") +'</strong></span><span>Colour: <strong>'+(i.color?esc(i.color):"—") +'</strong></span></div><div class="muted">'+money(Number(i.unit_price||i.price||0)*Number(i.quantity||0))+'</div></div>').join("");
   const statusHtml=statusOptions.map(s=>'<option value="'+s+'" '+(o.order_status===s?"selected":"")+'>'+labels[s].toUpperCase()+'</option>').join("");
   const paymentHtml=["pending","paid","failed","refunded"].map(s=>'<option value="'+s+'" '+(o.payment_status===s?"selected":"")+'>'+s.toUpperCase()+'</option>').join("");
@@ -138,7 +140,8 @@ function renderOrderCards(){
    '<button class="btn" data-save="'+id+'">Save update</button> <span class="muted" id="msg-'+id+'"></span>'+
    '<div class="trackbox"><b>Customer tracking link</b><br><a href="'+link+'" target="_blank">'+link+'</a>'+
    '<p class="muted">Share this link with the customer. They can enter their mobile number to view the order status.</p>'+
-   '<button class="btn gray" data-copy="'+encodeURIComponent(link)+'">Copy Link</button> <a class="btn" target="_blank" href="'+wa+'">Send on WhatsApp ↗</a>'+
+   '<button class="btn gray" data-copy="'+encodeURIComponent(link)+'">Copy Link</button> <a class="btn" target="_blank" rel="noopener" href="'+wa+'">Send on WhatsApp ↗</a>'+
+   (o.payment_method==="upi"?' <a class="btn" style="background:#16834a;margin:8px 0 0" target="_blank" rel="noopener" href="'+prepaidWa+'">Send Prepaid Payment Message ↗</a>':'')+
    (o.order_status==="delivered"?'<a class="btn" style="background:#16834a;margin:8px 0 0" target="_blank" rel="noopener" href="'+deliveryWa+'">Send Delivery & Return Message ↗</a>':'')+
    '</div></article>';
  }).join("");
