@@ -89,7 +89,7 @@ async function loadProducts() {
     try {
         const { data, error } = await supabaseClient
             .from("products")
-            .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt,payment_mode")
+            .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt,payment_mode,return_available,return_days")
             .eq("is_active", true)
             .eq("product_type", "own")
             .order("created_at", { ascending: false });
@@ -110,7 +110,9 @@ async function loadProducts() {
             seoDescription: item.seo_description || "",
             seoKeywords: item.seo_keywords || "",
             imageAlt: item.image_alt || item.name,
-            paymentMode: item.payment_mode || "cod"
+            paymentMode: item.payment_mode || "cod",
+            returnAvailable: item.return_available !== false,
+            returnDays: Number(item.return_days) || 6
         }));
 
         // Show products immediately; categories can finish loading independently.
@@ -286,7 +288,11 @@ function renderProducts(list) {
 
         const trustInfo = document.createElement("div");
         trustInfo.className = "product-trust-info";
-        trustInfo.innerHTML = (product.paymentMode !== "upi" ? '<span>✓ COD Available</span>' : '') + '<span>✓ 6 Days Return Available</span>';
+        const returnLabel = product.returnAvailable
+            ? `✓ ${product.returnDays} Days Return Available`
+            : "No Return Available";
+        trustInfo.innerHTML = (product.paymentMode !== "upi" ? '<span>✓ COD Available</span>' : '') +
+            '<span>' + returnLabel + '</span>';
 
         const button = document.createElement("button");
         button.type = "button";
