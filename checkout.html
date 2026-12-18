@@ -42,19 +42,11 @@ let availablePaymentMode="cod";
 function cart(){try{return JSON.parse(localStorage.getItem("mivqo_cart")||"[]")}catch(e){return []}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
- const {data:settings,error:settingsError}=await db.from("store_settings").select("payment_mode").eq("id","store").single();
- if(settingsError)throw settingsError;
- availablePaymentMode=settings?.payment_mode||"cod";
- const options=[];
- if(availablePaymentMode==="cod"||availablePaymentMode==="both") options.push('<label class="pay-option"><input type="radio" name="payment" value="cod" '+(availablePaymentMode==="cod"?'checked':'')+'><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>');
- if(availablePaymentMode==="upi"||availablePaymentMode==="both") options.push('<label class="pay-option"><input type="radio" name="payment" value="upi" '+(availablePaymentMode==="upi"?'checked':'')+'><span><b>Prepaid</b><br><small class="muted">Place your order now. MIVQO will confirm payment with you on WhatsApp.</small></span></label>');
- document.getElementById("paymentOptions").innerHTML=options.join("");
- document.getElementById("checkoutPaymentIntro").textContent=availablePaymentMode==="cod"?"Cash on Delivery is currently available.":availablePaymentMode==="upi"?"Prepaid orders are confirmed manually by MIVQO through WhatsApp.":"Choose Cash on Delivery or Prepaid.";
  const params=new URLSearchParams(location.search),one=params.get("product");
  let raw=one?[{id:one,quantity:Math.max(1,Math.min(99,Number(params.get("quantity"))||1))}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
  const ids=[...new Set(raw.map(x=>String(x.id)))];
- const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants").in("id",ids);
+ const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants,payment_mode").in("id",ids);
  if(error)throw error;
  orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
    let savedVariant={};
@@ -65,6 +57,16 @@ async function load(){
    if(one&&colors.length&&!colors.includes(color))throw new Error("Colour selection was not received. Please return to the product page, select a colour, and tap Buy Now again.");
    return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color}}).filter(Boolean);
  if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
+ const modes=orderItems.map(item=>item.payment_mode||"cod");
+ const canCOD=modes.every(mode=>mode==="cod"||mode==="both");
+ const canPrepaid=modes.every(mode=>mode==="upi"||mode==="both");
+ const options=[];
+ if(canCOD) options.push('<label class="pay-option"><input type="radio" name="payment" value="cod" '+(canCOD?'checked':'')+'><span><b>Cash on Delivery</b><br><small class="muted">Pay when your order is delivered.</small></span></label>');
+ if(canPrepaid) options.push('<label class="pay-option"><input type="radio" name="payment" value="upi" '+(!canCOD?'checked':'')+'><span><b>Prepaid</b><br><small class="muted">Place your order now. MIVQO will confirm payment with you on WhatsApp.</small></span></label>');
+ document.getElementById("paymentOptions").innerHTML=options.length?options.join(""):'<p class="muted">The products in your cart have different payment restrictions. Please place separate orders for these products.</p>';
+ document.getElementById("checkoutPaymentIntro").textContent=options.length===1?(canCOD?"Cash on Delivery is available for this order.":"Prepaid is available for this order. Payment will be confirmed manually through WhatsApp."):"Choose an available payment method for these products.";
+ if(!options.length) document.getElementById("placeOrder").disabled=true;
+
  if(typeof fbq==="function")fbq("track","InitiateCheckout",{content_ids:orderItems.map(p=>String(p.product_id)),content_type:"product",num_items:orderItems.reduce((n,p)=>n+p.quantity,0),value:orderItems.reduce((n,p)=>n+p.price*p.quantity,0),currency:"INR"});
  let total=0;document.getElementById("items").innerHTML=orderItems.map(p=>{total+=p.price*p.quantity;return '<div class="item"><img src="'+esc(p.image)+'" alt=""><div class="item-info"><div class="item-title">'+esc(p.name)+'</div><div class="item-sub">'+(p.size?'Size: '+esc(p.size)+' · ':'')+(p.color?'Colour: '+esc(p.color)+' · ':'')+money(p.price)+' × '+p.quantity+'</div></div><b>'+money(p.price*p.quantity)+'</b></div>'}).join("");
  document.getElementById("subtotal").textContent=money(total);
