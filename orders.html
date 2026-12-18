@@ -111,6 +111,18 @@ function updateWorkspaceBadges(){const values=[["newOrdersBadge",categoryCount("
 function renderTabs(){$("categoryTabs").innerHTML=categories.map(c=>'<button class="tab '+(activeCategory===c[0]?"active":"") + '" data-cat="'+c[0]+'">'+c[1]+' <small>'+categoryCount(c[0])+'</small></button>').join("");$("categoryTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderTabs();renderOrderCards();document.querySelectorAll("[data-orders-view]").forEach(n=>n.classList.toggle("active",n.dataset.ordersView===(activeCategory==="new"?"new":activeCategory==="return_requested"?"returns":"orders"))) });updateWorkspaceBadges()}
 function trackingUrl(o){return "https://mivqo.github.io/account.html?order="+encodeURIComponent(o.order_number||"")}
 function orderReturnPolicy(o){const items=Array.isArray(o.items)?o.items:[];if(items.some(i=>i.return_available===false))return {available:false,days:null};const days=items.map(i=>Math.max(1,Number(i.return_days)||6));return {available:true,days:days.length?Math.min(...days):6}}
+function buildDeliveryReturnMessage(o,link){
+ const items=Array.isArray(o.items)?o.items:[];
+ const policies=items.map(item=>{
+  const name=item.name||item.product_name||"Product";
+  if(item.return_available===false)return "• "+name+": No Return Available.";
+  const days=Math.max(1,Number(item.return_days)||6);
+  const conditions=String(item.return_conditions||"").trim();
+  return "• "+name+": "+days+" days return available from the delivery date."+(conditions?"\n  Return conditions: "+conditions:"");
+ });
+ const policyText=policies.length?policies.join("\n"):"Please check the product return policy on the tracking page.";
+ return "Hello "+(o.customer_name||"")+", your MIVQO order "+(o.order_number||"")+" has been delivered successfully. Thank you for shopping with MIVQO!\n\nReturn policy:\n"+policyText+"\n\nTo request a return (if eligible), please click the link below and submit your request within the return period:\n"+link+"\n\nMIVQO – More Than Just Shopping";
+}
 function renderOrderCards(){
  let list=allOrders;
  if(activeCategory==="refunded") list=list.filter(o=>o.payment_status==="refunded");
@@ -122,9 +134,7 @@ function renderOrderCards(){
   const waPhone=phone.length===10?"91"+phone:phone;
   const msg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" is confirmed. Track it here: "+link+"\n\n✨ Discover more at MIVQO: https://mivqo.github.io/\n📸 Follow us on Instagram: https://www.instagram.com/_mivqo_?jplx=ejRnZWdoMTRjcXFl\n\nMIVQO – More Than Just Shopping";
   const wa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(msg);
-   const returnPolicy=orderReturnPolicy(o);
-   const returnMessage=returnPolicy.available?"You have a "+returnPolicy.days+"-day return window from the delivery date. If you wish to return the product, submit your return request within "+returnPolicy.days+" days using this link. After "+returnPolicy.days+" days, the return period will expire.":"This order includes a product marked No Return Available. Please check the product return terms on the tracking page.";
-   const deliveryMsg="Hello "+o.customer_name+"! Your MIVQO order "+o.order_number+" has been delivered successfully. Thank you for shopping with MIVQO!\n\n"+returnMessage+"\n\nTrack your order here:\n"+link+"\n\nEnter your Order ID and registered mobile number to view your order details.\n\n✨ Discover more at MIVQO: https://mivqo.github.io/\n📸 Follow us on Instagram: https://www.instagram.com/_mivqo_?jplx=ejRnZWdoMTRjcXFl\n\nMIVQO – More Than Just Shopping";
+   const deliveryMsg=buildDeliveryReturnMessage(o,link);
   const deliveryWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(deliveryMsg);
   const prepaidMsg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" has been received. Please complete the prepaid payment of "+money(Number(o.total_amount||0))+" using the QR code shared separately. After completing the payment, please send the payment screenshot or transaction reference here so we can confirm your order. Thank you, MIVQO!";
   const prepaidWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(prepaidMsg);
