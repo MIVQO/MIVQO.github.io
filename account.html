@@ -62,11 +62,19 @@ function renderOrder(o){
  if(o.return_requested_at){
    returnHtml='<div class="return-box"><b>Return request submitted</b><p class="muted">Your request is received by MIVQO. Our team will review it and contact you.</p>'+(o.return_reason?'<p class="muted"><b>Reason:</b> '+esc(o.return_reason)+'</p>':'')+'</div>';
  } else if(status==="delivered" && o.delivered_at){
-   const expiry=new Date(new Date(o.delivered_at).getTime()+6*24*60*60*1000);
-   if(Date.now()<=expiry.getTime()){
-     returnHtml='<div class="return-box"><b>6-Day Return Window</b><p class="muted">Return request available until '+expiry.toLocaleString("en-IN")+'.</p><form id="returnForm"><label for="returnReason">Why do you want to return this order?</label><textarea id="returnReason" minlength="5" maxlength="1000" required placeholder="Please tell us the reason"></textarea><button class="btn" id="returnBtn" type="submit">Request Return</button><p id="returnMessage" class="muted" role="status"></p></form></div>';
+   const orderItems=Array.isArray(o.items)?o.items:[];
+   const returnAvailable=orderItems.every(item=>item.return_available!==false);
+   const eligibleDays=orderItems.filter(item=>item.return_available!==false).map(item=>Math.max(1,Number(item.return_days)||6));
+   const returnDays=eligibleDays.length?Math.min(...eligibleDays):6;
+   if(!returnAvailable){
+     returnHtml='<div class="return-expired">No Return Available · This order includes a product that is not eligible for return.</div>';
    } else {
-     returnHtml='<div class="return-expired">Return Period Expired · The 6-day return window has ended.</div>';
+     const expiry=new Date(new Date(o.delivered_at).getTime()+returnDays*24*60*60*1000);
+     if(Date.now()<=expiry.getTime()){
+       returnHtml='<div class="return-box"><b>'+returnDays+'-Day Return Window</b><p class="muted">Return request available until '+expiry.toLocaleString("en-IN")+'.</p><form id="returnForm"><label for="returnReason">Why do you want to return this order?</label><textarea id="returnReason" minlength="5" maxlength="1000" required placeholder="Please tell us the reason"></textarea><button class="btn" id="returnBtn" type="submit">Request Return</button><p id="returnMessage" class="muted" role="status"></p></form></div>';
+     } else {
+       returnHtml='<div class="return-expired">Return Expired · The '+returnDays+'-day return window has ended.</div>';
+     }
    }
  } else if(status==="delivered"){
    returnHtml='<div class="return-expired">Return request is unavailable for this order. Please contact MIVQO support.</div>';
