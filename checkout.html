@@ -46,7 +46,7 @@ async function load(){
  let raw=one?[{id:one,quantity:Math.max(1,Math.min(99,Number(params.get("quantity"))||1))}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
  const ids=[...new Set(raw.map(x=>String(x.id)))];
- const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants,payment_mode,return_available,return_days").in("id",ids);
+ const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants,payment_mode,return_available,return_days,return_conditions").in("id",ids);
  if(error)throw error;
  orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
    let savedVariant={};
@@ -55,7 +55,7 @@ async function load(){
    const color=one?(params.get("color")||savedVariant.color||""):(x.color||"");
    if(one&&sizes.length&&!sizes.includes(size))throw new Error("Size selection was not received. Please return to the product page, select a size, and tap Buy Now again.");
    if(one&&colors.length&&!colors.includes(color))throw new Error("Colour selection was not received. Please return to the product page, select a colour, and tap Buy Now again.");
-   return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color,payment_mode:p.payment_mode||"cod",return_available:p.return_available!==false,return_days:p.return_available===false?null:(Number(p.return_days)||6)}}).filter(Boolean);
+   return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color,payment_mode:p.payment_mode||"cod",return_available:p.return_available!==false,return_days:p.return_available===false?null:(Number(p.return_days)||6),return_conditions:p.return_conditions||null}}).filter(Boolean);
  if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
  const modes=orderItems.map(item=>item.payment_mode||"cod");
  const canCOD=modes.every(mode=>mode==="cod"||mode==="both");
@@ -79,7 +79,7 @@ document.getElementById("orderForm").addEventListener("submit",async e=>{
  if(!orderItems.length){err.textContent="No valid products found in this order.";return}
  btn.disabled=true;btn.textContent="Placing order…";btn.setAttribute("aria-busy","true");err.textContent="Your order is being submitted. Please do not refresh or press Back.";
  const value=id=>document.getElementById(id).value.trim();
- const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:(document.querySelector('input[name="payment"]:checked')?.value||"cod"),items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity,name:p.name,price:p.price,size:p.size||null,color:p.color||null,return_available:p.return_available,return_days:p.return_days}))};
+ const payload={customer_name:value("name"),customer_phone:"+91"+phone,address_line:value("address"),street:value("street"),city:value("city"),district:value("district"),state:value("state"),pincode:pin,payment_method:(document.querySelector('input[name="payment"]:checked')?.value||"cod"),items:orderItems.map(p=>({product_id:p.product_id,quantity:p.quantity,name:p.name,price:p.price,size:p.size||null,color:p.color||null,return_available:p.return_available,return_days:p.return_days,return_conditions:p.return_conditions}))};
  try{
   const orderNumber="MIV-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
   payload.order_number=orderNumber;
