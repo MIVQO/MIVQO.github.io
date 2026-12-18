@@ -55,7 +55,7 @@ async function load(){
    const color=one?(params.get("color")||savedVariant.color||""):(x.color||"");
    if(one&&sizes.length&&!sizes.includes(size))throw new Error("Size selection was not received. Please return to the product page, select a size, and tap Buy Now again.");
    if(one&&colors.length&&!colors.includes(color))throw new Error("Colour selection was not received. Please return to the product page, select a colour, and tap Buy Now again.");
-   return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color}}).filter(Boolean);
+   return {product_id:p.id,quantity:Math.max(1,Math.min(99,Number(x.quantity)||1)),name:p.name,price:Number(p.price),image:p.image_url||"",size,color,payment_mode:p.payment_mode||"cod"}}).filter(Boolean);
  if(!orderItems.length)throw new Error("Your selected product is unavailable. Please return to the website.");
  const modes=orderItems.map(item=>item.payment_mode||"cod");
  const canCOD=modes.every(mode=>mode==="cod"||mode==="both");
