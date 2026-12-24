@@ -1043,3 +1043,36 @@ footer { padding:50px 20px 35px; }
   line-height: 1.35;
   min-height: 4.05em;
 }
+
+
+/* MIVQO homepage product loading animation */
+.products-loading {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  min-height: 190px;
+  width: 100%;
+  color: #557261;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .25px;
+}
+.products-loading-spinner {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #dceee1;
+  border-top-color: #16834a;
+  border-right-color: #16834a;
+  border-radius: 50%;
+  animation: mivqo-products-spin .75s linear infinite;
+}
+@keyframes mivqo-products-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .products-loading-spinner { animation-duration: 2.5s; }
+}
