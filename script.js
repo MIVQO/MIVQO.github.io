@@ -84,7 +84,7 @@ function getProductURL(id) {
 async function loadProducts() {
     if (!productGrid) return;
 
-    productGrid.innerHTML = "<p>Loading products...</p>";
+    productGrid.innerHTML = '<div class="products-loading" role="status" aria-live="polite"><span class="products-loading-spinner" aria-hidden="true"></span><span>Loading products...</span></div>';
 
     try {
         const { data, error } = await supabaseClient
