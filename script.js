@@ -87,12 +87,20 @@ async function loadProducts() {
     productGrid.innerHTML = '<div class="products-loading" role="status" aria-live="polite"><span class="products-loading-spinner" aria-hidden="true"></span><span>Loading products...</span></div>';
 
     try {
-        const { data, error } = await supabaseClient
+        // Prevent an endless loading state if the database request stalls.
+        let loadTimeout;
+        const productRequest = supabaseClient
             .from("products")
             .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt,payment_mode,return_available,return_days")
             .eq("is_active", true)
             .eq("product_type", "own")
             .order("created_at", { ascending: false });
+
+        const timeoutRequest = new Promise((_, reject) => {
+            loadTimeout = setTimeout(() => reject(new Error("Product request timed out after 15 seconds. Please check your connection and try again.")), 15000);
+        });
+        const { data, error } = await Promise.race([productRequest, timeoutRequest]);
+        clearTimeout(loadTimeout);
 
         if (error) throw error;
 
