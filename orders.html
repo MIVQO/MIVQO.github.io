@@ -174,8 +174,8 @@ async function deleteOrder(id,button){
  const orderLabel=order.order_number||"this order";
  if(!confirm("Permanently delete "+orderLabel+"? This cannot be undone. Only delete test or unwanted orders."))return;
  button.disabled=true;button.textContent="Deleting…";
- const {error}=await db.from("orders").delete().eq("id",id);
- if(error){button.disabled=false;button.textContent="Delete Order";alert("Order could not be deleted: "+error.message);return}
+ const {data,error}=await db.from("orders").delete().eq("id",id).select("id").maybeSingle();
+ if(error||!data){button.disabled=false;button.textContent="Delete Order";alert("Order was not deleted."+(error?" "+error.message:" No matching order was removed. Check admin permissions."));return}
  await loadOrders();
  alert(orderLabel+" deleted successfully.");
 }
