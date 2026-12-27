@@ -327,8 +327,13 @@ async function loadAdminProducts() {
 
         const price = document.createElement("p");
         price.textContent = "₹" + product.price;
-
         details.append(name, price);
+        if (product.is_sold_out) {
+            const status = document.createElement("span");
+            status.textContent = "SOLD OUT";
+            status.style.cssText = "display:inline-block;margin-top:5px;padding:4px 8px;background:#171717;color:#fff;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:4px;";
+            details.appendChild(status);
+        }
         info.append(img, details);
 
         const actions = document.createElement("div");
@@ -338,6 +343,21 @@ async function loadAdminProducts() {
         edit.className = "admin-btn";
         edit.textContent = "Edit";
         edit.onclick = () => editProduct(product);
+
+        const availability = document.createElement("button");
+        availability.className = "admin-btn " + (product.is_sold_out ? "secondary" : "");
+        availability.textContent = product.is_sold_out ? "Mark Available" : "Mark Sold Out";
+        availability.onclick = async () => {
+            availability.disabled = true;
+            const { error } = await supabaseClient.from("products")
+                .update({ is_sold_out: !product.is_sold_out }).eq("id", product.id);
+            if (error) {
+                alert("Could not update availability: " + error.message);
+                availability.disabled = false;
+                return;
+            }
+            await loadAdminProducts();
+        };
 
         const share = document.createElement("button");
         share.className = "admin-btn";
@@ -355,7 +375,7 @@ async function loadAdminProducts() {
         remove.textContent = "Delete";
         remove.onclick = () => deleteProduct(product);
 
-        actions.append(edit, share, copyLink, remove);
+        actions.append(edit, availability, share, copyLink, remove);
         row.append(info, actions);
 
         $("adminProductList").append(row);
@@ -622,6 +642,7 @@ $("productForm").addEventListener("submit", async event => {
                 ($("productReturnDays").value === "custom" ? Number($("customReturnDays").value) : Number($("productReturnDays").value)),
             return_conditions: $("productReturnStatus").value === "yes" ? ($("productReturnConditions").value.trim() || null) : null,
             product_type: "own",
+            is_sold_out: $("productSoldOut").checked,
             image_url: imageUrls[0] || null,
             image_urls: imageUrls,
             variants: {
@@ -665,6 +686,7 @@ function editProduct(product) {
     $("productId").value = product.id;
     $("productName").value = product.name;
     $("productPrice").value = product.price;
+    $("productSoldOut").checked = product.is_sold_out === true;
     $("productCategory").value = product.category || "";
     loadProductSubcategories(product.subcategory || "");
     $("productDescription").value = product.description || "";
@@ -708,6 +730,7 @@ function resetForm() {
     $("productReturnConditions").value = "";
     updateReturnPolicyFields();
     $("productId").value = "";
+    $("productSoldOut").checked = false;
     $("productSubcategory").innerHTML = '<option value="">No subcategory</option>';
     $("productSubcategory").disabled = true;
     editingImageUrls = [];
