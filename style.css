@@ -1076,3 +1076,8 @@ footer { padding:50px 20px 35px; }
 @media (prefers-reduced-motion: reduce) {
   .products-loading-spinner { animation-duration: 2.5s; }
 }
+
+/* MIVQO sold-out product cards */
+.product-card.is-sold-out{position:relative}
+.product-card.is-sold-out>img{filter:grayscale(1);opacity:.68}
+.product-card .sold-out-overlay{position:absolute;top:clamp(70px,12vw,130px);left:50%;transform:translate(-50%,-50%);z-index:2;padding:10px 18px;background:#111;color:#fff;border:2px solid #fff;border-radius:3px;font-size:12px;font-weight:900;letter-spacing:2px;white-space:nowrap;box-shadow:0 6px 20px #0003;pointer-events:none}
