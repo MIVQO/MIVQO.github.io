@@ -46,8 +46,14 @@ async function load(){
  let raw=one?[{id:one,quantity:Math.max(1,Math.min(99,Number(params.get("quantity"))||1))}]:cart();
  if(!raw.length){document.getElementById("items").innerHTML='<p class="muted">Your cart is empty. <a href="index.html">Browse products</a></p>';document.getElementById("placeOrder").disabled=true;return}
  const ids=[...new Set(raw.map(x=>String(x.id)))];
- const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,variants,payment_mode,return_available,return_days,return_conditions").in("id",ids);
+ const {data,error}=await db.from("products").select("id,name,price,image_url,product_type,is_active,is_sold_out,variants,payment_mode,return_available,return_days,return_conditions").in("id",ids);
  if(error)throw error;
+ const soldOutProduct=data.find(p=>p.is_sold_out===true);
+ if(soldOutProduct){
+   document.getElementById("items").innerHTML='<p class="muted"><b>'+esc(soldOutProduct.name)+'</b> is marked SOLD OUT and cannot be ordered. Please remove it from your cart and continue shopping.</p>';
+   document.getElementById("placeOrder").disabled=true;
+   return;
+ }
  orderItems=raw.map(x=>{const p=data.find(y=>String(y.id)===String(x.id));if(!p||!p.is_active||p.product_type!=="own")return null;const variants=p.variants||{},sizes=Array.isArray(variants.sizes)?variants.sizes:[],colors=Array.isArray(variants.colors)?variants.colors:[];
    let savedVariant={};
    if(one){try{savedVariant=JSON.parse(sessionStorage.getItem("mivqo_variant_"+p.id)||"{}")}catch(_){}}
