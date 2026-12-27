@@ -91,7 +91,7 @@ async function loadProducts() {
         let loadTimeout;
         const productRequest = supabaseClient
             .from("products")
-            .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt,payment_mode,return_available,return_days")
+            .select("id,name,price,image_url,description,product_type,category,subcategory,seo_title,seo_description,seo_keywords,image_alt,payment_mode,return_available,return_days,is_sold_out")
             .eq("is_active", true)
             .eq("product_type", "own")
             .order("created_at", { ascending: false });
@@ -120,7 +120,8 @@ async function loadProducts() {
             imageAlt: item.image_alt || item.name,
             paymentMode: item.payment_mode || "cod",
             returnAvailable: item.return_available !== false,
-            returnDays: Number(item.return_days) || 6
+            returnDays: Number(item.return_days) || 6,
+            isSoldOut: item.is_sold_out === true
         }));
 
         // Show products immediately; categories can finish loading independently.
@@ -278,6 +279,15 @@ function renderProducts(list) {
         img.loading = index < 2 ? "eager" : "lazy";
         if (index === 0) img.fetchPriority = "high";
         img.src = product.image;
+        if (product.isSoldOut) {
+            card.classList.add("is-sold-out");
+            img.alt = (product.imageAlt || product.name || "MIVQO Product") + " — Sold Out";
+            const soldOutLabel = document.createElement("span");
+            soldOutLabel.className = "sold-out-overlay";
+            soldOutLabel.textContent = "SOLD OUT";
+            soldOutLabel.setAttribute("aria-label", "Sold out");
+            card.appendChild(soldOutLabel);
+        }
 
         img.onerror = () => {
             img.src = "https://placehold.co/600x450/f1f8f2/16834a?text=MIVQO";
