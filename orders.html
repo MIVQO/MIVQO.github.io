@@ -156,13 +156,6 @@ function renderOrderCards(){
    '<div class="field"><label>Payment status</label><select id="payment-'+id+'">'+paymentHtml+'</select></div>'+
    '<div class="field"><label>Tracking update</label><input id="note-'+id+'" value="'+esc(o.tracking_note||"")+'" placeholder="e.g. Parcel handed to courier"></div></div>'+
    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-save="'+id+'">Save update</button><button class="btn danger" data-delete="'+id+'">Delete Order</button><span class="muted" id="msg-'+id+'"></span></div>'+
-   '<section class="supplier-box"><h4>🔒 Internal Supplier Details</h4><p class="supplier-private">Admin only — never shown on customer tracking page or WhatsApp messages.</p><div class="supplier-grid">'+
-   '<div class="field"><label>Supplier name</label><input id="supplier-name-'+id+'" value="'+esc(o.supplier_name||'')+'" placeholder="Supplier / shop name"></div>'+
-   '<div class="field"><label>Supplier WhatsApp / phone</label><input id="supplier-phone-'+id+'" value="'+esc(o.supplier_phone||'')+'" placeholder="Supplier contact"></div>'+
-   '<div class="field"><label>Product cost (₹)</label><input id="supplier-cost-'+id+'" type="number" min="0" step="0.01" value="'+(o.supplier_cost??'')+'" placeholder="0.00"></div>'+
-   '<div class="field"><label>Shipping cost (₹)</label><input id="supplier-shipping-'+id+'" type="number" min="0" step="0.01" value="'+(o.supplier_shipping??0)+'" placeholder="0.00"></div>'+
-   '</div><div class="field"><label>Supplier note</label><textarea id="supplier-note-'+id+'" rows="2" placeholder="Dropshipping, dispatch details, product link, etc.">'+esc(o.supplier_note||'')+'</textarea></div>'+
-   '<div class="muted">Customer selling total: <b>'+money(o.total_amount)+'</b> · Supplier total: <b>'+money(Number(o.supplier_cost||0)+Number(o.supplier_shipping||0))+'</b> · Estimated margin: <b>'+money(Number(o.total_amount||0)-Number(o.supplier_cost||0)-Number(o.supplier_shipping||0))+'</b></div></section>'+
    '<div class="trackbox"><b>Customer tracking link</b><br><a href="'+link+'" target="_blank">'+link+'</a>'+
    '<p class="muted">Share this link with the customer. They can enter their mobile number to view the order status.</p>'+
    '<div class="order-share-actions">'+
@@ -180,7 +173,7 @@ function renderOrderCards(){
   catch(e){prompt("Copy tracking link",link);}
  });
 }
-async function saveOrder(id){const msg=$("msg-"+id);msg.textContent="Saving…";const cost=$("supplier-cost-"+id).value,shipping=$("supplier-shipping-"+id).value;const update={order_status:$("status-"+id).value,payment_status:$("payment-"+id).value,tracking_note:$("note-"+id).value.trim(),supplier_name:$("supplier-name-"+id).value.trim()||null,supplier_phone:$("supplier-phone-"+id).value.trim()||null,supplier_cost:cost===""?null:Number(cost),supplier_shipping:shipping===""?0:Number(shipping),supplier_note:$("supplier-note-"+id).value.trim()||null,updated_at:new Date().toISOString()};if((cost!==""&&(!Number.isFinite(update.supplier_cost)||update.supplier_cost<0))||!Number.isFinite(update.supplier_shipping)||update.supplier_shipping<0){msg.textContent="Enter valid supplier costs.";return}const {error}=await db.from("orders").update(update).eq("id",id);if(error){msg.textContent=error.message;return}msg.textContent="Saved";await loadOrders()}
+async function saveOrder(id){const msg=$("msg-"+id);msg.textContent="Saving…";const update={order_status:$("status-"+id).value,payment_status:$("payment-"+id).value,tracking_note:$("note-"+id).value.trim(),updated_at:new Date().toISOString()};if((cost!==""&&(!Number.isFinite(update.supplier_cost)||update.supplier_cost<0))||!Number.isFinite(update.supplier_shipping)||update.supplier_shipping<0){msg.textContent="Enter valid supplier costs.";return}const {error}=await db.from("orders").update(update).eq("id",id);if(error){msg.textContent=error.message;return}msg.textContent="Saved";await loadOrders()}
 async function deleteOrder(id,button){
  const order=allOrders.find(item=>String(item.id)===String(id));
  if(!order)return;
