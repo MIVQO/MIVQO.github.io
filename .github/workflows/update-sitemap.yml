@@ -2,11 +2,15 @@ name: Update MIVQO Product and Image Sitemap
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-mivqo-sitemap
+  cancel-in-progress: true
 
 jobs:
   update-sitemap:
@@ -23,6 +27,7 @@ jobs:
           python3 - <<'PY'
           import os
           import json
+          import datetime
           import urllib.request
           import urllib.parse
           import xml.etree.ElementTree as ET
@@ -32,17 +37,18 @@ jobs:
           key = os.environ["SUPABASE_KEY"]
 
           query = urllib.parse.urlencode({
-              "select": "id,image_url,image_urls",
+              "select": "id,image_url,image_urls,created_at",
               "is_active": "eq.true",
               "product_type": "eq.own",
-              "order": "created_at.desc"
+              "order": "created_at.desc",
+              "limit": "5000"
           })
           request = urllib.request.Request(
               api + "/rest/v1/products?" + query,
               headers={"apikey": key, "Authorization": "Bearer " + key}
           )
 
-          with urllib.request.urlopen(request, timeout=30) as response:
+          with urllib.request.urlopen(request, timeout=45) as response:
               products = json.loads(response.read().decode())
 
           sitemap_ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -60,9 +66,15 @@ jobs:
               base + "about.html"
           ]
 
-          def add_url(page, images=None):
+          def add_url(page, lastmod=None, images=None):
               item = ET.SubElement(root, "{" + sitemap_ns + "}url")
               ET.SubElement(item, "{" + sitemap_ns + "}loc").text = page
+              if lastmod:
+                  try:
+                      parsed = datetime.datetime.fromisoformat(lastmod.replace("Z", "+00:00"))
+                      ET.SubElement(item, "{" + sitemap_ns + "}lastmod").text = parsed.date().isoformat()
+                  except (ValueError, TypeError):
+                      pass
               for image_url in (images or []):
                   if isinstance(image_url, str) and image_url.startswith(("https://", "http://")):
                       image = ET.SubElement(item, "{" + image_ns + "}image")
@@ -71,9 +83,13 @@ jobs:
           for page in static_pages:
               add_url(page)
 
+          seen = set()
           for product in products:
-              product_id = urllib.parse.quote(str(product["id"]), safe="")
-              page = base + "product.html?id=" + product_id
+              product_id = product.get("id")
+              if not product_id or product_id in seen:
+                  continue
+              seen.add(product_id)
+              page = base + "product.html?" + urllib.parse.urlencode({"id": str(product_id)})
               image_urls = product.get("image_urls")
               if not isinstance(image_urls, list):
                   image_urls = []
@@ -81,13 +97,13 @@ jobs:
               if primary:
                   image_urls = [primary] + image_urls
               unique_images = list(dict.fromkeys(image_urls))
-              add_url(page, unique_images)
+              add_url(page, product.get("created_at"), unique_images)
 
           ET.ElementTree(root).write(
               "sitemap.xml", encoding="utf-8", xml_declaration=True
           )
-          print("Sitemap updated:", len(static_pages) + len(products),
-                "URLs and images for", len(products), "active products")
+          print("Sitemap updated:", len(static_pages) + len(seen),
+                "URLs including", len(seen), "active products")
           PY
 
       - name: Commit sitemap if changed
