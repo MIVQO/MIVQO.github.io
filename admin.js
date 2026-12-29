@@ -300,6 +300,16 @@ async function loadAdminProducts() {
         return;
     }
 
+    const supplierRows = data?.length ? await supabaseClient.from("product_supplier_private")
+        .select("product_id,supplier_name,supplier_phone,supplier_cost,supplier_shipping,supplier_note")
+        .in("product_id", data.map(product => product.id)) : { data: [], error: null };
+    if (supplierRows.error) {
+        $("adminProductList").textContent = "Could not load private supplier details: " + supplierRows.error.message;
+        return;
+    }
+    const supplierByProduct = new Map((supplierRows.data || []).map(row => [String(row.product_id), row]));
+    data = (data || []).map(product => ({ ...product, ...(supplierByProduct.get(String(product.id)) || {}) }));
+
     $("adminProductList").innerHTML = "";
 
     if (!data || data.length === 0) {
@@ -656,19 +666,36 @@ $("productForm").addEventListener("submit", async event => {
             seo_keywords: $("seoKeywords").value.trim() || null,
             image_alt: $("imageAlt").value.trim() || null
         };
+        const supplierDetails = {
+            product_id: id || null,
+            supplier_name: $("supplierName").value.trim() || null,
+            supplier_phone: $("supplierPhone").value.trim() || null,
+            supplier_cost: $("supplierCost").value.trim() === "" ? null : Number($("supplierCost").value),
+            supplier_shipping: $("supplierShipping").value.trim() === "" ? 0 : Number($("supplierShipping").value),
+            supplier_note: $("supplierNote").value.trim() || null,
+            updated_at: new Date().toISOString()
+        };
+        if ((supplierDetails.supplier_cost !== null && (!Number.isFinite(supplierDetails.supplier_cost) || supplierDetails.supplier_cost < 0)) ||
+            !Number.isFinite(supplierDetails.supplier_shipping) || supplierDetails.supplier_shipping < 0) {
+            throw new Error("Enter valid supplier prices.");
+        }
 
         if (!product.category) throw new Error("Please select a category.");
         if (product.return_available && (!Number.isInteger(product.return_days) || product.return_days < 1 || product.return_days > 365)) {
             throw new Error("Enter a valid return period between 1 and 365 days.");
         }
-        let result;
+        let result, savedProductId = id;
         if (id) {
             result = await supabaseClient.from("products").update(product).eq("id", id);
         } else {
-            result = await supabaseClient.from("products").insert(product);
+            result = await supabaseClient.from("products").insert(product).select("id").single();
+            if (!result.error) savedProductId = result.data.id;
         }
-
         if (result.error) throw result.error;
+        supplierDetails.product_id = savedProductId;
+        const { error: supplierError } = await supabaseClient.from("product_supplier_private")
+            .upsert(supplierDetails, { onConflict: "product_id" });
+        if (supplierError) throw supplierError;
 
         showStatus(id ? "Product updated successfully!" : "Product added successfully!");
         resetForm();
@@ -696,6 +723,11 @@ function editProduct(product) {
     $("productReturnDays").value = [3, 6, 7, 10, 15, 30].includes(Number(product.return_days)) ? String(product.return_days) : "custom";
     $("customReturnDays").value = product.return_days && ![3, 6, 7, 10, 15, 30].includes(Number(product.return_days)) ? product.return_days : "";
     $("productReturnConditions").value = product.return_conditions || "";
+    $("supplierName").value = product.supplier_name || "";
+    $("supplierPhone").value = product.supplier_phone || "";
+    $("supplierCost").value = product.supplier_cost ?? "";
+    $("supplierShipping").value = product.supplier_shipping ?? 0;
+    $("supplierNote").value = product.supplier_note || "";
     updateReturnPolicyFields();
     $("productSizes").value = Array.isArray(product.variants?.sizes) ? product.variants.sizes.join(", ") : "";
     $("productColors").value = Array.isArray(product.variants?.colors) ? product.variants.colors.join(", ") : "";
@@ -729,6 +761,11 @@ function resetForm() {
     $("productReturnDays").value = "6";
     $("customReturnDays").value = "";
     $("productReturnConditions").value = "";
+    $("supplierName").value = "";
+    $("supplierPhone").value = "";
+    $("supplierCost").value = "";
+    $("supplierShipping").value = "0";
+    $("supplierNote").value = "";
     updateReturnPolicyFields();
     $("productId").value = "";
     $("productSoldOut").checked = false;
