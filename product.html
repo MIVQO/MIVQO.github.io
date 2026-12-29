@@ -711,11 +711,46 @@ fbq('init', '1116796794514593');
         const colors = Array.isArray(variants.colors) ? variants.colors : [];
         if ((sizes.length && !selectedSize) || (colors.length && !selectedColor)) {
           const hint = document.getElementById("variantHint");
-          const warning = sizes.length && !selectedSize && colors.length && !selectedColor ? "Please select a size and a colour before adding to cart." : (sizes.length && !selectedSize ? "Please select a size before adding to cart." : "Please select a colour before adding to cart.");
+          const missingSize = sizes.length > 0 && !selectedSize;
+          const missingColor = colors.length > 0 && !selectedColor;
+          const warning = missingSize && missingColor
+            ? "Please select a size and a colour before adding to cart."
+            : (missingSize ? "Please select a size before adding to cart." : "Please select a colour before adding to cart.");
           if (hint) { hint.textContent = warning; hint.classList.add("error"); }
-          window.alert(warning);
-          if (sizes.length && !selectedSize) document.getElementById("sizeOptions").querySelector(".variant-option")?.focus();
-          else document.getElementById("colorOptions").querySelector(".variant-option")?.focus();
+
+          // Use the same premium variant-selection popup as Buy Now.
+          let warningOverlay = document.getElementById("mivqoVariantWarning");
+          if (!warningOverlay) {
+            warningOverlay = document.createElement("div");
+            warningOverlay.id = "mivqoVariantWarning";
+            warningOverlay.className = "variant-warning-overlay";
+            warningOverlay.hidden = true;
+            warningOverlay.setAttribute("role", "dialog");
+            warningOverlay.setAttribute("aria-modal", "true");
+            warningOverlay.setAttribute("aria-labelledby", "mivqoVariantWarningTitle");
+            document.body.appendChild(warningOverlay);
+          }
+          const missingItems = [];
+          if (missingSize) missingItems.push('<div class="variant-warning-item"><span>↕</span> Please select a size</div>');
+          if (missingColor) missingItems.push('<div class="variant-warning-item"><span>◉</span> Please select a colour</div>');
+          warningOverlay.innerHTML = '<div class="variant-warning-card"><div class="variant-warning-icon">🛍</div><h3 id="mivqoVariantWarningTitle">Almost There!</h3><p>Please choose the required product option' + (missingSize && missingColor ? 's' : '') + ' before adding this item to your cart.</p><div class="variant-warning-list">' + missingItems.join("") + '</div><button type="button" class="variant-warning-action" id="mivqoVariantWarningAction">Choose Options</button></div>';
+          warningOverlay.hidden = false;
+          document.body.style.overflow = "hidden";
+          const closeVariantWarning = () => {
+            warningOverlay.hidden = true;
+            document.body.style.overflow = "";
+            const target = missingSize ? document.getElementById("sizeOptions") : document.getElementById("colorOptions");
+            const firstOption = target?.querySelector(".variant-option");
+            if (firstOption) {
+              target.scrollIntoView({behavior:"smooth",block:"center"});
+              firstOption.focus({preventScroll:true});
+            }
+          };
+          document.getElementById("mivqoVariantWarningAction").addEventListener("click", closeVariantWarning);
+          warningOverlay.addEventListener("click", event => {
+            if (event.target === warningOverlay) closeVariantWarning();
+          }, {once:true});
+          document.getElementById("mivqoVariantWarningAction").focus();
           return;
         }
         const confirmedQuantity = Math.max(1, Number(pendingProductQuantity) || 1);
