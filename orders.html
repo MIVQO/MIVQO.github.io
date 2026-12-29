@@ -145,13 +145,13 @@ function renderOrderCards(){
   const prepaidMsg="Hello "+o.customer_name+", your MIVQO order "+o.order_number+" has been received. Please complete the prepaid payment of "+money(Number(o.total_amount||0))+" using the QR code shared separately. After completing the payment, please send the payment screenshot or transaction reference here so we can confirm your order. Thank you, MIVQO!";
   const prepaidWa="https://wa.me/"+waPhone+"?text="+encodeURIComponent(prepaidMsg);
   const itemHtml=(o.items||[]).map(i=>'<div class="order-item-line"><b>'+esc(i.name||i.product_name||"Product")+' × '+esc(i.quantity)+'</b><div class="order-item-variants"><span>Size: <strong>'+(i.size?esc(i.size):"—") +'</strong></span><span>Colour: <strong>'+(i.color?esc(i.color):"—") +'</strong></span></div><div class="muted">'+money(Number(i.unit_price||i.price||0)*Number(i.quantity||0))+'</div></div>').join("");
-  const supplierPrivateHtml=(o.items||[]).map(i=>{
+  const supplierPrivateHtml=(o.supplier_private||[]).map(i=>{
    const fields=[i.supplier_name?'<div><b>Supplier:</b> '+esc(i.supplier_name)+'</div>':'',
     i.supplier_phone?'<div><b>Supplier contact:</b> '+esc(i.supplier_phone)+'</div>':'',
     i.supplier_cost!==undefined&&i.supplier_cost!==null?'<div><b>Supplier price:</b> '+money(i.supplier_cost)+'</div>':'',
     i.supplier_shipping!==undefined?'<div><b>Supplier shipping:</b> '+money(i.supplier_shipping)+'</div>':'',
     i.supplier_note?'<div><b>Secret note:</b> '+esc(i.supplier_note).replace(/\\n/g,'<br>')+'</div>':''];
-   return fields.some(Boolean)?'<div class="private-supplier-note"><div class="private-supplier-title">🔒 ADMIN ONLY — '+esc(i.name||i.product_name||"Product")+'</div>'+fields.join("")+'</div>':'';
+   return fields.some(Boolean)?'<div class="private-supplier-note"><div class="private-supplier-title">🔒 ADMIN ONLY — '+esc(i.product_name||"Product")+' × '+esc(i.quantity||1)+'</div>'+fields.join("")+'</div>':'';
   }).join("");
   const statusHtml=statusOptions.map(s=>'<option value="'+s+'" '+(o.order_status===s?"selected":"")+'>'+labels[s].toUpperCase()+'</option>').join("");
   const paymentHtml=["pending","paid","failed","refunded"].map(s=>'<option value="'+s+'" '+(o.payment_status===s?"selected":"")+'>'+s.toUpperCase()+'</option>').join("");
@@ -201,6 +201,14 @@ async function loadOrders(){
  const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
  if(error){$("ordersList").textContent=error.message;return}
  allOrders=data||[];
+ const orderIds=allOrders.map(o=>o.id).filter(Boolean);
+ if(orderIds.length){
+  const {data:privateRows,error:privateError}=await db.from("order_supplier_private").select("*").in("order_id",orderIds);
+  if(privateError)console.warn("Could not load private supplier notes:",privateError.message);
+  const privateByOrder=new Map();
+  (privateRows||[]).forEach(row=>{const key=String(row.order_id);if(!privateByOrder.has(key))privateByOrder.set(key,[]);privateByOrder.get(key).push(row);});
+  allOrders=allOrders.map(o=>({...o,supplier_private:privateByOrder.get(String(o.id))||[]}));
+ }
  // Some existing order records do not contain the per-item return policy snapshot.
  // Fill only missing policy fields from the current product record, preserving any snapshot already saved.
  const productIds=[...new Set(allOrders.flatMap(o=>(Array.isArray(o.items)?o.items:[]).map(i=>i.product_id).filter(Boolean).map(String)))];
