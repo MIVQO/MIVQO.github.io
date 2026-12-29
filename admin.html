@@ -454,7 +454,14 @@
           #dashboard > [data-admin-panel="overview"] .visitor-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
         }
 
-    </style>
+            .supplier-order-card{background:#fff;border:1px solid #e5ece6;border-radius:12px;padding:16px;margin:12px 0}
+        .supplier-order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .supplier-order-grid label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+        .supplier-order-grid input,.supplier-order-card textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #dce5dd;border-radius:8px;font:inherit}
+        .supplier-order-card textarea{margin-top:8px;min-height:70px}
+        .supplier-order-meta{font-size:12px;color:#718075;line-height:1.7}
+        @media(max-width:520px){.supplier-order-grid{grid-template-columns:1fr}}
+</style>
 
 </head>
 
@@ -518,8 +525,17 @@
                 <button type="button" class="admin-nav-item" data-admin-view="add-product"><span>＋</span><span>Add Product</span></button>
                 <button type="button" class="admin-nav-item" data-admin-view="categories"><span>▤</span><span>Categories</span></button>
                 <button type="button" class="admin-nav-item" data-admin-view="products"><span>▣</span><span>All Products</span></button>
+                <button type="button" class="admin-nav-item" data-admin-view="supplier-notes"><span>🔒</span><span>Supplier Notes</span></button>
                                 <div class="admin-sidebar-bottom"><span class="admin-online-dot"></span> Store workspace</div>
             </aside>
+
+            <div class="admin-box" data-admin-panel="supplier-notes" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                    <div><h2>Supplier Notes</h2><p style="font-size:13px;color:#77847a">Private order purchasing details — visible only to signed-in admins.</p></div>
+                    <button type="button" class="admin-btn secondary" id="refreshSupplierOrders">Refresh</button>
+                </div>
+                <div id="supplierOrdersList">Loading orders…</div>
+            </div>
 
             <!-- VISITOR DASHBOARD -->
             <div class="admin-box" id="visitorDashboard" data-admin-panel="overview">
