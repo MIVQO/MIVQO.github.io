@@ -289,7 +289,7 @@ function shareProductOnWhatsApp(product) {
 async function loadAdminProducts() {
     $("adminProductList").textContent = "Loading...";
 
-    const { data, error } = await supabaseClient
+    let { data, error } = await supabaseClient
         .from("products")
         .select("*")
         .eq("product_type", "own")
