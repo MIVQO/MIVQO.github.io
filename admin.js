@@ -35,7 +35,6 @@ async function showDashboard() {
         await loadCategories();
         await loadAdminProducts();
         await loadVisitorAnalytics();
-        await loadSupplierOrders();
     } finally {
         dashboardLoading = false;
     }
@@ -1140,52 +1139,6 @@ $("allVisitorsBtn").addEventListener("click", async () => {
 });
 
 
-// ADMIN-ONLY SUPPLIER NOTES — stored on each order, never rendered on customer pages.
-const supplierMoney = value => "₹" + Number(value || 0).toLocaleString("en-IN");
-async function loadSupplierOrders() {
-    const container = $("supplierOrdersList");
-    if (!container) return;
-    container.textContent = "Loading orders…";
-    const { data, error } = await supabaseClient.from("orders")
-        .select("id,order_number,customer_name,customer_phone,total_amount,created_at,items,supplier_name,supplier_phone,supplier_cost,supplier_shipping,supplier_note")
-        .order("created_at", { ascending: false });
-    if (error) { container.textContent = "Could not load orders: " + error.message; return; }
-    if (!data?.length) { container.textContent = "No orders found yet."; return; }
-    container.innerHTML = data.map(order => {
-        const id = String(order.id).replace(/[^a-zA-Z0-9_-]/g, "");
-        const items = Array.isArray(order.items) ? order.items.map(item => (item.name || item.product_name || "Product") + " × " + (item.quantity || 1)).join(", ") : "—";
-        const cost = order.supplier_cost == null ? "" : Number(order.supplier_cost);
-        const shipping = Number(order.supplier_shipping || 0);
-        const margin = Number(order.total_amount || 0) - Number(cost || 0) - shipping;
-        return '<article class="supplier-order-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>' + safeText(order.order_number || "Order") + '</strong><div class="supplier-order-meta">' + safeText(new Date(order.created_at).toLocaleString("en-IN")) + ' · ' + safeText(order.customer_name || "") + '</div></div><strong>' + supplierMoney(order.total_amount) + '</strong></div>' +
-        '<p class="supplier-order-meta"><b>Products:</b> ' + safeText(items) + '<br><b>Customer:</b> ' + safeText(order.customer_phone || "—") + '</p>' +
-        '<div class="supplier-order-grid"><div><label>Supplier name</label><input id="sn-name-' + id + '" value="' + safeText(order.supplier_name || "") + '" placeholder="Supplier / shop name"></div>' +
-        '<div><label>Supplier WhatsApp / phone</label><input id="sn-phone-' + id + '" value="' + safeText(order.supplier_phone || "") + '" placeholder="Supplier contact"></div>' +
-        '<div><label>Supplier product price (₹)</label><input id="sn-cost-' + id + '" type="number" min="0" step="0.01" value="' + (cost === "" ? "" : cost) + '" placeholder="0.00"></div>' +
-        '<div><label>Shipping cost (₹)</label><input id="sn-shipping-' + id + '" type="number" min="0" step="0.01" value="' + shipping + '" placeholder="0.00"></div></div>' +
-        '<label style="display:block;font-size:12px;font-weight:700;margin-top:10px">Private note</label><textarea id="sn-note-' + id + '" placeholder="Dropshipping details, product link, dispatch instructions…">' + safeText(order.supplier_note || "") + '</textarea>' +
-        '<p class="supplier-order-meta">Estimated margin: <b>' + supplierMoney(margin) + '</b> (before other expenses; updates after saving)</p>' +
-        '<button type="button" class="admin-btn" data-save-supplier="' + id + '" style="margin-top:8px">Save Supplier Details</button> <span class="supplier-order-meta" id="sn-msg-' + id + '"></span></article>';
-    }).join("");
-    container.querySelectorAll("[data-save-supplier]").forEach(button => button.addEventListener("click", async () => {
-        const id = button.dataset.saveSupplier, msg = $("sn-msg-" + id);
-        const costText = $("sn-cost-" + id).value, shipText = $("sn-shipping-" + id).value;
-        const costValue = costText === "" ? null : Number(costText), shipValue = shipText === "" ? 0 : Number(shipText);
-        if ((costValue !== null && (!Number.isFinite(costValue) || costValue < 0)) || !Number.isFinite(shipValue) || shipValue < 0) { msg.textContent = "Enter valid prices."; return; }
-        button.disabled = true; msg.textContent = "Saving…";
-        const { error: saveError } = await supabaseClient.from("orders").update({
-            supplier_name: $("sn-name-" + id).value.trim() || null,
-            supplier_phone: $("sn-phone-" + id).value.trim() || null,
-            supplier_cost: costValue, supplier_shipping: shipValue,
-            supplier_note: $("sn-note-" + id).value.trim() || null
-        }).eq("id", id);
-        button.disabled = false;
-        msg.textContent = saveError ? "Save failed: " + saveError.message : "Saved";
-    }));
-}
-const supplierRefresh = $("refreshSupplierOrders");
-if (supplierRefresh) supplierRefresh.addEventListener("click", loadSupplierOrders);
-
 // AUTH STATE
 supabaseClient.auth.onAuthStateChange((event) => {
     // Do not perform Supabase requests inside this callback.
@@ -1198,7 +1151,7 @@ supabaseClient.auth.onAuthStateChange((event) => {
 
 /* ADMIN SECTION NAVIGATION — keeps existing forms and handlers intact */
 function setAdminView(view) {
-    const allowed = ["overview", "add-product", "categories", "products", "supplier-notes"];
+    const allowed = ["overview", "add-product", "categories", "products"];
     const selected = allowed.includes(view) ? view : "overview";
     document.querySelectorAll("#dashboard [data-admin-panel]").forEach(panel => {
         panel.hidden = panel.dataset.adminPanel !== selected;
