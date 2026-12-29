@@ -729,6 +729,19 @@
                     </select>
                     <p style="font-size:12px;color:#777;margin:-8px 0 14px;">Choose which payment methods customers can use when ordering this product.</p>
 
+                    <h3 style="margin:22px 0 12px;font-size:17px;">Private Supplier Details (Admin Only)</h3>
+                    <p style="font-size:12px;color:#777;margin:-5px 0 12px;">These details are never shown to customers. They are copied into each new order for this product.</p>
+                    <label>Supplier Name</label>
+                    <input type="text" id="supplierName" placeholder="Supplier / shop name">
+                    <label>Supplier WhatsApp / Phone</label>
+                    <input type="text" id="supplierPhone" placeholder="Supplier contact number">
+                    <label>Supplier Product Price (₹)</label>
+                    <input type="number" id="supplierCost" min="0" step="0.01" placeholder="Your purchase price">
+                    <label>Supplier Shipping Charge (₹)</label>
+                    <input type="number" id="supplierShipping" min="0" step="0.01" value="0" placeholder="0">
+                    <label>Secret Note</label>
+                    <textarea id="supplierNote" placeholder="Supplier link, dispatch instructions, product code, etc."></textarea>
+
                     <h3 style="margin:22px 0 12px;font-size:17px;">Product Variants (Optional)</h3>
                     <label>Available Sizes</label>
                     <input type="text" id="productSizes" placeholder="Example: S, M, L, XL, XXL">
