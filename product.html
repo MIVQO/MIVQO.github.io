@@ -344,6 +344,12 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     .product-page-cart .qty-step-value{font-size:17px}
 
     .product-page-cart{flex-wrap:wrap;justify-content:center;gap:8px;padding:6px}
+    .product-share-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:49px;margin:10px 0 0;padding:12px 18px;border:1px solid #d9e7dc;border-radius:12px;background:#fff;color:#243b2c;font:800 14px Inter,Arial,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+    .product-share-btn span{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#eaf5ed;color:#16834a;font-size:20px}
+    .product-share-btn:hover{border-color:#16834a;background:#f6fbf7;transform:translateY(-1px)}
+    .product-share-status{min-height:16px;margin:6px 0 0;color:#718077;font-size:11px;line-height:1.5;text-align:center}
+    .product-share-status:empty{display:none}
+    .product-share-btn[hidden]{display:none!important}
     .product-page-cart .qty-step-btn{width:40px;height:40px;flex-basis:40px}
     .product-page-cart .qty-step-value{flex:0 0 35px}
     .confirm-cart-btn{min-height:38px;padding:0 20px;border:0;border-radius:22px;background:#087443;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
@@ -568,6 +574,8 @@ fbq('init', '1116796794514593');
           Buy Now
         </button>
         <div class="cart-quantity-control product-page-cart" id="addCartControl" hidden></div>
+        <button class="product-share-btn" id="shareProductButton" type="button" hidden aria-label="Share this product"><span aria-hidden="true">↗</span> Share Product</button>
+        <p class="product-share-status" id="productShareStatus" role="status" aria-live="polite"></p>
 
         <br>
 
@@ -1041,6 +1049,75 @@ if (typeof fbq === "function") {
 
         image.src = primaryImageUrl;
         image.alt = product.image_alt || product.name || "MIVQO Product";
+
+        // PRODUCT SHARING — share the product image, caption and page link
+        const shareButton = document.getElementById("shareProductButton");
+        const shareStatus = document.getElementById("productShareStatus");
+        shareButton.hidden = false;
+        shareButton.addEventListener("click", async () => {
+          const productUrl = window.location.origin + "/product.html?id=" + encodeURIComponent(product.id);
+          const productCaption = [
+            product.name || "Discover this product at MIVQO",
+            "Price: ₹" + (product.price ?? ""),
+            (product.description || "").trim(),
+            "Shop now: " + productUrl,
+            "#MIVQO #MoreThanJustShopping"
+          ].filter(Boolean).join("\\n\\n");
+
+          shareButton.disabled = true;
+          shareButton.style.opacity = ".65";
+          shareStatus.textContent = "Preparing product for sharing…";
+          try {
+            let sharedImage = null;
+            if (primaryImageUrl && navigator.canShare && navigator.share) {
+              try {
+                const imageResponse = await fetch(primaryImageUrl, {mode:"cors"});
+                if (!imageResponse.ok) throw new Error("Product image could not be loaded");
+                const imageBlob = await imageResponse.blob();
+                const imageType = imageBlob.type || "image/jpeg";
+                const imageExtension = imageType.includes("png") ? "png" : imageType.includes("webp") ? "webp" : "jpg";
+                sharedImage = new File([imageBlob], "mivqo-product." + imageExtension, {type:imageType});
+              } catch (imageError) {
+                console.warn("MIVQO image share fallback:", imageError);
+              }
+            }
+
+            if (navigator.share) {
+              if (sharedImage && navigator.canShare({files:[sharedImage]})) {
+                await navigator.share({
+                  title: product.name || "MIVQO Product",
+                  text: productCaption,
+                  files: [sharedImage]
+                });
+              } else {
+                await navigator.share({
+                  title: product.name || "MIVQO Product",
+                  text: productCaption,
+                  url: productUrl
+                });
+              }
+              shareStatus.textContent = "Share menu opened. Choose Instagram, WhatsApp or another app.";
+            } else {
+              await navigator.clipboard.writeText(productCaption);
+              shareStatus.textContent = "Product caption and link copied. Open Instagram or WhatsApp to share.";
+            }
+          } catch (shareError) {
+            if (shareError && shareError.name === "AbortError") {
+              shareStatus.textContent = "Sharing cancelled.";
+            } else {
+              console.error("MIVQO product share failed:", shareError);
+              try {
+                await navigator.clipboard.writeText(productCaption);
+                shareStatus.textContent = "Caption and product link copied. You can paste them into Instagram.";
+              } catch (_) {
+                shareStatus.textContent = "Unable to share automatically. Copy this product link: " + productUrl;
+              }
+            }
+          } finally {
+            shareButton.disabled = false;
+            shareButton.style.opacity = "";
+          }
+        });
         thumbnails.innerHTML = "";
 
         // Show thumbnail navigation only when the product has multiple images.
