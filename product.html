@@ -374,6 +374,13 @@ h1{margin:0 0 13px;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing
     }
   
 .buy-qty-picker{display:flex;align-items:center;gap:9px;padding:4px;border:1px solid #d7e5da;border-radius:13px;background:#fff}.buy-qty-picker button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:#eaf5ed;color:#087443;font-size:23px;font-weight:800;cursor:pointer}.buy-qty-picker button:disabled{opacity:.4;cursor:not-allowed}.buy-qty-picker input{width:38px;min-height:38px;padding:0;border:0;background:transparent;color:#173d27;font:700 16px Inter,Arial,sans-serif;text-align:center;outline:none}.buy-qty-picker input:focus{box-shadow:none}
+    /* Compact product description: expand only when requested. */
+    .description-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin-bottom:5px}
+    .description-toggle{display:inline-flex;align-items:center;gap:7px;margin:0 0 13px;padding:5px 0;border:0;background:transparent;color:#16834a;font:800 13px Inter,Arial,sans-serif;cursor:pointer}
+    .description-toggle:hover{color:#086638;text-decoration:underline}
+    .description-toggle[hidden]{display:none!important}
+    .description:not(.description-collapsed){display:block;overflow:visible}
+    @media(max-width:700px){.description-collapsed{-webkit-line-clamp:2;line-clamp:2}}
     /* MIVQO — refined premium variant selector */
     .buy-quantity-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 14px;padding:14px 16px;border:1px solid #e3ebe4;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#f5faf6 100%);box-shadow:0 5px 18px rgba(20,70,38,.05)}
     .buy-quantity-row label{font-weight:800;font-size:13px;letter-spacing:.2px;color:#263b2d}
@@ -589,7 +596,8 @@ fbq('init', '1116796794514593');
 
         <div class="price" id="price"></div>
 
-        <p class="description" id="description"></p>
+        <p class="description description-collapsed" id="description"></p>
+        <button class="description-toggle" id="descriptionToggle" type="button" aria-expanded="false">Read More <span aria-hidden="true">⌄</span></button>
 
         <div class="variant-selectors" id="variantSelectors" hidden>
           <div class="variant-field" id="sizeField" hidden>
@@ -601,14 +609,6 @@ fbq('init', '1116796794514593');
             <div class="variant-options" id="colorOptions" role="group" aria-label="Select colour"></div>
           </div>
           <p class="variant-hint" id="variantHint">Choose your preferred options before buying.</p>
-        </div>
-
-        <div class="product-perks" aria-label="Shopping information">
-          <div class="perk" id="returnPolicyPerk"><span class="perk-mark">✓</span><span id="returnPolicyText">6 Days Return Available after delivery</span></div>
-          <div class="perk" id="returnConditionsPerk" hidden><span class="perk-mark">i</span><span id="returnConditionsText"></span></div>
-          <div class="perk"><span class="perk-mark">✓</span><span>Order directly through MIVQO</span></div>
-          <div class="perk"><span class="perk-mark">✓</span><span>Delivery details and charges confirmed before order confirmation</span></div>
-          <div class="perk"><span class="perk-mark">✓</span><span>Need help? Contact us through WhatsApp</span></div>
         </div>
 
         <div class="buy-quantity-row" id="buyQuantityRow">
@@ -625,6 +625,14 @@ fbq('init', '1116796794514593');
         <div class="cart-quantity-control product-page-cart" id="addCartControl" hidden></div>
         <button class="product-share-btn" id="shareProductButton" type="button" hidden aria-label="Share this product"><span aria-hidden="true">↗</span> Share Product</button>
         <p class="product-share-status" id="productShareStatus" role="status" aria-live="polite"></p>
+
+        <div class="product-perks" aria-label="Shopping information">
+          <div class="perk" id="returnPolicyPerk"><span class="perk-mark">✓</span><span id="returnPolicyText">6 Days Return Available after delivery</span></div>
+          <div class="perk" id="returnConditionsPerk" hidden><span class="perk-mark">i</span><span id="returnConditionsText"></span></div>
+          <div class="perk"><span class="perk-mark">✓</span><span>Order directly through MIVQO</span></div>
+          <div class="perk"><span class="perk-mark">✓</span><span>Delivery details and charges confirmed before order confirmation</span></div>
+          <div class="perk"><span class="perk-mark">✓</span><span>Need help? Contact us through WhatsApp</span></div>
+        </div>
 
         <br>
 
@@ -1081,8 +1089,22 @@ if (typeof fbq === "function") {
         document.getElementById("price").textContent =
           "₹" + product.price;
 
-        document.getElementById("description").textContent =
-          product.description || "";
+        const descriptionElement = document.getElementById("description");
+        const descriptionToggle = document.getElementById("descriptionToggle");
+        descriptionElement.textContent = product.description || "";
+        descriptionElement.classList.add("description-collapsed");
+        descriptionToggle.hidden = false;
+        descriptionToggle.textContent = "Read More ⌄";
+        descriptionToggle.setAttribute("aria-expanded", "false");
+        requestAnimationFrame(() => {
+          descriptionToggle.hidden = descriptionElement.scrollHeight <= descriptionElement.clientHeight + 2;
+        });
+        descriptionToggle.onclick = () => {
+          const expanded = !descriptionElement.classList.contains("description-collapsed");
+          descriptionElement.classList.toggle("description-collapsed", expanded);
+          descriptionToggle.setAttribute("aria-expanded", String(!expanded));
+          descriptionToggle.innerHTML = expanded ? 'Read More <span aria-hidden="true">⌄</span>' : 'Read Less <span aria-hidden="true">⌃</span>';
+        };
 
         document.getElementById("category").textContent =
           product.category || "";
