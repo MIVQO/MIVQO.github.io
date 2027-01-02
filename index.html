@@ -107,16 +107,29 @@ src="https://www.facebook.com/tr?id=1116796794514593&ev=PageView&noscript=1"
                 <span class="search-icon" aria-hidden="true">⌕</span>
                 <input type="search" id="searchInput" placeholder="Search products or categories..." oninput="searchProducts()" aria-label="Search products">
             </label>
-            <div class="category-toggle-row">
-                <button type="button" id="categoryToggle" class="category-toggle-btn" aria-expanded="true" aria-controls="categoryPanel" onclick="toggleCategoryPanel()">☷ Categories <span aria-hidden="true">＋</span></button>
-            </div>
-            <div class="category-section" id="categoryPanel">
-                <div class="category-heading"><h3>Shop by category</h3><span>FIND YOUR INTEREST</span></div>
-                <div class="category-filters" id="categoryFilters">
-                    <button class="category-btn active" data-category="all" onclick="filterCategory('all')">All Products</button>
+            <div class="category-browser">
+                <div class="category-toggle-row">
+                    <button type="button" id="categoryToggle" class="category-toggle-btn" aria-expanded="false" aria-controls="categoryPanel" onclick="toggleCategoryPanel()"><span class="category-toggle-icon" aria-hidden="true">☷</span> All Categories <span class="category-toggle-arrow" aria-hidden="true">→</span></button>
+                    <div class="quick-category-filters" id="quickCategoryFilters" aria-label="Popular categories"></div>
                 </div>
             </div>
-            <div class="category-filters" id="subcategoryFilters" aria-label="Subcategories"></div>
+            <div class="category-drawer-backdrop" id="categoryBackdrop" hidden onclick="closeCategoryPanel()" aria-hidden="true"></div>
+            <aside class="category-drawer" id="categoryPanel" aria-label="All product categories" aria-hidden="true" inert>
+                <div class="category-drawer-header">
+                    <div><span class="tag">MIVQO COLLECTION</span><h3>Explore Categories</h3><p>Choose a category to discover more.</p></div>
+                    <button type="button" class="category-drawer-close" onclick="closeCategoryPanel()" aria-label="Close categories">×</button>
+                </div>
+                <div class="category-drawer-content">
+                    <div class="category-drawer-list-wrap">
+                        <span class="category-drawer-label">ALL CATEGORIES</span>
+                        <div class="category-filters" id="categoryFilters" aria-label="Main categories"></div>
+                    </div>
+                    <div class="category-drawer-sub-wrap">
+                        <div class="category-drawer-sub-heading"><span class="category-drawer-label">EXPLORE MORE</span><h4 id="drawerCategoryTitle">Choose a category</h4><p id="drawerCategoryHint">Select a category on the left to see its subcategories.</p></div>
+                        <div class="category-drawer-subcategories" id="subcategoryFilters" aria-label="Subcategories"><p class="category-drawer-empty">Your subcategories will appear here.</p></div>
+                    </div>
+                </div>
+            </aside>
             <div class="product-grid" id="productGrid"><div class="products-loading" role="status" aria-live="polite"><span class="products-loading-spinner" aria-hidden="true"></span><span>Loading products...</span></div></div>
             <div class="view-all"><button id="loadMoreProducts" type="button" onclick="showAllProducts()" hidden>Load more products <span>＋</span><small>More to explore</small></button></div>
         </section>
