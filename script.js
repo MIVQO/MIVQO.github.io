@@ -141,100 +141,215 @@ async function loadProducts() {
     }
 }
 
-// LOAD CATEGORIES — category cards stay visible; products appear after a category is selected.
+// LOAD CATEGORIES — categories and subcategories are shared by the quick row and slide-out drawer.
 async function loadCategories() {
     if (!categoryFilters) return;
     categoryFilters.innerHTML = "";
     let categories = [], subcategories = [];
     try {
         const [cats, subs] = await Promise.all([
-            supabaseClient.from("categories").select("id,name,image_url").order("name"),
+            supabaseClient.from("categories").select("id,name").order("name"),
             supabaseClient.from("subcategories").select("category_id,name").order("name")
         ]);
         if (cats.error) throw cats.error;
-        categories = cats.data || []; if (!subs.error) subcategories = subs.data || [];
+        categories = cats.data || [];
+        if (!subs.error) subcategories = subs.data || [];
     } catch (error) {
         console.warn("Category loading fallback:", error);
         categories = [...new Set(products.map(p => p.category).filter(Boolean))].map(name => ({name}));
     }
+
+    window.mivqoCategories = categories;
     window.mivqoCategoryIds = Object.fromEntries(categories.map(c => [c.name, c.id]));
     window.mivqoSubcategories = subcategories;
 
-    // Always show an All Products option at the start of the category list.
-    const allCard = document.createElement("button");
-    allCard.type = "button";
-    allCard.className = "category-card" + (selectedCategory === "all" ? " active" : "");
-    allCard.dataset.category = "all";
-    allCard.setAttribute("aria-label", "Show all products");
-    const allName = document.createElement("span");
-    allName.className = "category-card-name";
-    allName.textContent = "All Products";
-    allCard.appendChild(allName);
-    allCard.onclick = () => filterCategory("all");
-    categoryFilters.appendChild(allCard);
+    const allButton = document.createElement("button");
+    allButton.type = "button";
+    allButton.className = "category-card" + (selectedCategory === "all" ? " active" : "");
+    allButton.dataset.category = "all";
+    allButton.innerHTML = '<span class="category-card-symbol" aria-hidden="true">✳</span><span class="category-card-name">All Products</span><span class="category-card-arrow" aria-hidden="true">→</span>';
+    allButton.onclick = () => selectDrawerCategory("all");
+    categoryFilters.appendChild(allButton);
 
     categories.forEach(category => {
-        const card = document.createElement("button"); card.type = "button";
-        card.className = "category-card" + (selectedCategory === category.name ? " active" : "");
-        card.dataset.category = category.name; card.setAttribute("aria-label", "Open " + category.name);
-        const name = document.createElement("span"); name.className = "category-card-name"; name.textContent = category.name;
-        card.appendChild(name);
-        card.onclick = () => filterCategory(category.name);
-        categoryFilters.appendChild(card);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "category-card" + (selectedCategory === category.name ? " active" : "");
+        button.dataset.category = category.name;
+        button.setAttribute("aria-label", "Explore " + category.name);
+        const symbol = document.createElement("span");
+        symbol.className = "category-card-symbol";
+        symbol.setAttribute("aria-hidden", "true");
+        symbol.textContent = getCategorySymbol(category.name);
+        const name = document.createElement("span");
+        name.className = "category-card-name";
+        name.textContent = category.name;
+        const arrow = document.createElement("span");
+        arrow.className = "category-card-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "→";
+        button.append(symbol, name, arrow);
+        button.onclick = () => selectDrawerCategory(category.name);
+        categoryFilters.appendChild(button);
     });
-    renderSubcategoryFilters(); renderProducts(getFilteredProducts());
+
+    renderQuickCategoryFilters();
+    renderSubcategoryFilters();
+    renderProducts(getFilteredProducts());
 }
 
-// CATEGORY PANEL TOGGLE
-function toggleCategoryPanel() {
-    const panel = document.getElementById("categoryPanel");
-    const button = document.getElementById("categoryToggle");
-    if (!panel || !button) return;
-    const willOpen = panel.hidden;
-    panel.hidden = !willOpen;
-    button.setAttribute("aria-expanded", String(willOpen));
-    const symbol = button.querySelector("span");
-    if (symbol) symbol.textContent = willOpen ? "－" : "＋";
+function getCategorySymbol(name) {
+    const value = String(name || "").toLowerCase();
+    if (value.includes("watch")) return "◷";
+    if (value.includes("shirt") || value.includes("tee")) return "▤";
+    if (value.includes("shoe") || value.includes("foot")) return "⌁";
+    if (value.includes("glass") || value.includes("eyewear")) return "◎";
+    if (value.includes("belt")) return "⌁";
+    if (value.includes("bag")) return "▱";
+    if (value.includes("beauty") || value.includes("makeup")) return "✳";
+    if (value.includes("elect")) return "⌘";
+    return "◇";
 }
 
-// CATEGORY FILTER
-function renderSubcategoryFilters() {
-    const container = document.getElementById("subcategoryFilters");
+function renderQuickCategoryFilters() {
+    const container = document.getElementById("quickCategoryFilters");
     if (!container) return;
     container.innerHTML = "";
-    if (selectedCategory === "all") return;
-    const categoryId = (window.mivqoCategoryIds || {})[selectedCategory];
-    (window.mivqoSubcategories || []).filter(item => String(item.category_id) === String(categoryId)).forEach(item => {
+    (window.mivqoCategories || []).forEach(category => {
         const button = document.createElement("button");
-        button.className = "category-btn subcategory-btn"; button.textContent = item.name;
-        button.classList.toggle("active", selectedSubcategory === item.name);
-        button.onclick = () => {
-            selectedSubcategory = selectedSubcategory === item.name ? "all" : item.name;
-            renderSubcategoryFilters(); renderProducts(getFilteredProducts());
-        };
+        button.type = "button";
+        button.className = "quick-category-btn" + (selectedCategory === category.name ? " active" : "");
+        button.textContent = category.name;
+        button.onclick = () => filterCategory(category.name);
         container.appendChild(button);
     });
 }
-function filterCategory(category) {
-    selectedCategory = category; selectedSubcategory = "all";
-    visibleProductLimit = 8;
-    document.querySelectorAll("#categoryFilters .category-card").forEach((card, index) => {
-        const cardCategory = card.dataset.category;
-        card.classList.toggle("active", cardCategory === category);
-    });
 
-    // Close the category list after a selection; it can be reopened with Categories.
+function toggleCategoryPanel() {
     const panel = document.getElementById("categoryPanel");
-    const toggle = document.getElementById("categoryToggle");
-    if (panel) panel.hidden = true;
-    if (toggle) {
-        toggle.setAttribute("aria-expanded", "false");
-        const symbol = toggle.querySelector("span");
-        if (symbol) symbol.textContent = "＋";
+    const backdrop = document.getElementById("categoryBackdrop");
+    const button = document.getElementById("categoryToggle");
+    if (!panel || !backdrop || !button) return;
+    if (panel.classList.contains("is-open")) {
+        closeCategoryPanel();
+        return;
     }
+    panel.hidden = false;
+    backdrop.hidden = false;
+    panel.inert = false;
+    panel.setAttribute("aria-hidden", "false");
+    button.setAttribute("aria-expanded", "true");
+    document.body.classList.add("category-drawer-open");
+    requestAnimationFrame(() => {
+        panel.classList.add("is-open");
+        backdrop.classList.add("is-visible");
+    });
+}
 
+function closeCategoryPanel() {
+    const panel = document.getElementById("categoryPanel");
+    const backdrop = document.getElementById("categoryBackdrop");
+    const button = document.getElementById("categoryToggle");
+    if (!panel || !backdrop || !button) return;
+    panel.classList.remove("is-open");
+    backdrop.classList.remove("is-visible");
+    panel.setAttribute("aria-hidden", "true");
+    panel.inert = true;
+    button.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("category-drawer-open");
+    window.setTimeout(() => {
+        if (!panel.classList.contains("is-open")) {
+            panel.hidden = true;
+            backdrop.hidden = true;
+        }
+    }, 320);
+}
+
+function selectDrawerCategory(category) {
+    selectedCategory = category;
+    selectedSubcategory = "all";
+    visibleProductLimit = 8;
+    document.querySelectorAll("#categoryFilters .category-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.category === category);
+    });
+    renderQuickCategoryFilters();
     renderSubcategoryFilters();
     renderProducts(getFilteredProducts());
+}
+
+function renderSubcategoryFilters() {
+    const container = document.getElementById("subcategoryFilters");
+    const title = document.getElementById("drawerCategoryTitle");
+    const hint = document.getElementById("drawerCategoryHint");
+    if (!container) return;
+    container.innerHTML = "";
+
+    if (selectedCategory === "all") {
+        if (title) title.textContent = "All Products";
+        if (hint) hint.textContent = "Browse every product in the MIVQO collection.";
+        const all = document.createElement("button");
+        all.type = "button";
+        all.className = "drawer-subcategory-card";
+        all.innerHTML = '<span>Explore all products</span><span aria-hidden="true">→</span>';
+        all.onclick = () => filterCategory("all");
+        container.appendChild(all);
+        return;
+    }
+
+    if (title) title.textContent = selectedCategory;
+    if (hint) hint.textContent = "Choose a subcategory or view the full collection.";
+    const categoryId = (window.mivqoCategoryIds || {})[selectedCategory];
+    const matching = (window.mivqoSubcategories || []).filter(item => String(item.category_id) === String(categoryId));
+
+    const all = document.createElement("button");
+    all.type = "button";
+    all.className = "drawer-subcategory-card" + (selectedSubcategory === "all" ? " active" : "");
+    all.innerHTML = '<span>All ' + escapeCategoryText(selectedCategory) + '</span><span aria-hidden="true">→</span>';
+    all.onclick = () => filterCategory(selectedCategory);
+    container.appendChild(all);
+
+    matching.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "drawer-subcategory-card" + (selectedSubcategory === item.name ? " active" : "");
+        const label = document.createElement("span");
+        label.textContent = item.name;
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "→";
+        button.append(label, arrow);
+        button.onclick = () => {
+            selectedSubcategory = item.name;
+            renderSubcategoryFilters();
+            renderProducts(getFilteredProducts());
+            closeCategoryPanel();
+        };
+        container.appendChild(button);
+    });
+
+    if (!matching.length) {
+        const empty = document.createElement("p");
+        empty.className = "category-drawer-empty";
+        empty.textContent = "No subcategories added yet. Explore all " + selectedCategory + ".";
+        container.appendChild(empty);
+    }
+}
+
+function escapeCategoryText(value) {
+    return String(value || "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+
+function filterCategory(category) {
+    selectedCategory = category;
+    selectedSubcategory = "all";
+    visibleProductLimit = 8;
+    document.querySelectorAll("#categoryFilters .category-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.category === category);
+    });
+    renderQuickCategoryFilters();
+    renderSubcategoryFilters();
+    renderProducts(getFilteredProducts());
+    closeCategoryPanel();
 }
 
 // GET FILTERED PRODUCTS
@@ -489,6 +604,10 @@ function toggleMenu() {
         nav.classList.toggle("active");
     }
 }
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeCategoryPanel();
+});
 
 // START WEBSITE
 if (document.readyState === "loading") {
