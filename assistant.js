@@ -6,6 +6,12 @@
   const SITE = "https://mivqo.github.io/";
   const WA = "919496714212";
   let client, catalog = [], busy = false;
+  let language = localStorage.getItem("mivqo_assistant_language") || "en";
+  const copy = {
+    en: {subtitle:"Your shopping helper · No login needed",placeholder:"Ask about products, price, COD...",send:"Send",note:"Shopping helper · Answers use MIVQO product and policy information.",welcome:"Hi! 👋 I’m the MIVQO Shopping Assistant. I can help you find products and suggest options within your budget.",prompts:["Show under ₹500","Men's watches","Is COD available?","Return policy"],noMatch:"I couldn’t find a matching product. Try another product name or category.",greeting:"Hi! 😊 What are you looking for? Tell me a product name, category or budget.",returns:"MIVQO return eligibility, return days and conditions are shown on each product page. Please record a continuous unboxing video. For further help, contact WhatsApp support: +91 94967 14212.",payment:"Payment options may vary by product. Check the product page for COD / prepaid availability.",shipping:"Delivery time depends on your location and courier. Use the tracking link after your order is confirmed.",tracking:"Open the Track Order page to check your order status.",trackLink:tr("trackLink"),loading:"The product list is still loading. Please try again shortly.",budget:"Matching products under ₹{budget}:",matches:"Here are products matching your search:",soldOut:tr("soldOut"),whatsapp:tr("whatsapp")},
+    ml: {subtitle:"നിങ്ങളുടെ shopping helper · Login വേണ്ട",placeholder:"Product, price, COD എന്നിവ ചോദിക്കൂ...",send:"അയക്കുക",note:"MIVQO products, policy വിവരങ്ങൾ ഉപയോഗിച്ചുള്ള shopping helper.",welcome:"ഹായ്! 👋 ഞാൻ MIVQO Shopping Assistant ആണ്. Products കണ്ടെത്താനും budget അനുസരിച്ച് നിർദേശിക്കാനും സഹായിക്കാം.",prompts:["₹500-ന് താഴെ കാണിക്കൂ","Men's watches","COD ഉണ്ടോ?","Return policy"],noMatch:"ഈ തിരച്ചിലിന് അനുയോജ്യമായ product കണ്ടെത്താനായില്ല. വേറെ പേര് അല്ലെങ്കിൽ category ഉപയോഗിച്ച് നോക്കൂ.",greeting:"ഹായ്! 😊 എന്താണ് അന്വേഷിക്കുന്നത്? Product name, category അല്ലെങ്കിൽ budget പറയൂ.",returns:"ഓരോ product-ന്റെയും return eligibility, return days, നിബന്ധനകൾ എന്നിവ product page-ൽ കാണാം. Unboxing സമയത്ത് തുടർച്ചയായ video എടുക്കുക. സഹായത്തിന് WhatsApp: +91 94967 14212.",payment:"Payment options ഓരോ product-നും വ്യത്യാസപ്പെടാം. COD / Prepaid availability product page-ൽ പരിശോധിക്കാം.",shipping:"Delivery സമയം location-നും courier-നും അനുസരിച്ച് മാറും. Order confirm ചെയ്ത ശേഷം tracking link ഉപയോഗിച്ച് status പരിശോധിക്കാം.",tracking:"Order status പരിശോധിക്കാൻ Track Order പേജ് തുറക്കൂ.",trackLink:"Track Order തുറക്കൂ →",loading:"Product list load ചെയ്യുകയാണ്. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.",budget:"₹{budget}-ന് താഴെയുള്ള matching products:",matches:"നിങ്ങളുടെ തിരച്ചിലിനോട് match ചെയ്യുന്ന products:",soldOut:" · Sold out",whatsapp:"WhatsApp-ൽ ബന്ധപ്പെടൂ ↗"}
+  };
+  const tr = key => copy[language][key] || copy.en[key] || key;
   const clean = value => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}\s₹]/gu," ").replace(/\s+/g," ").trim();
   const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
   const el = (tag, cls, txt) => { const n=document.createElement(tag); if(cls)n.className=cls; if(txt!==undefined)n.textContent=txt; return n; };
@@ -15,12 +21,15 @@
     const dot=el("span","mivqo-ai-dot"); launcher.append(dot,document.createTextNode("Ask MIVQO"));
     const panel=el("section",""); panel.id="mivqo-assistant"; panel.setAttribute("aria-label","MIVQO Shopping Assistant");
     const head=el("div","mivqo-ai-head"), avatar=el("div","mivqo-ai-avatar","✳"), copy=el("div","mivqo-ai-headcopy"), close=el("button","mivqo-ai-close","×");
-    copy.append(el("strong","","MIVQO Assistant"),el("small","","Your shopping helper · No login needed"));
+    copy.append(el("strong","","MIVQO Assistant"),el("small","",tr("subtitle")));
+    const langButton=el("button","mivqo-ai-language",language==="en"?"മലയാളം":"English");
+    langButton.type="button";langButton.addEventListener("click",()=>{language=language==="en"?"ml":"en";localStorage.setItem("mivqo_assistant_language",language);refreshLanguage();});
+    head.append(langButton);
     close.type="button";close.setAttribute("aria-label","Close assistant");head.append(avatar,copy,close);
     const messages=el("div","mivqo-ai-messages");messages.id="mivqo-ai-messages";
-    const compose=el("form","mivqo-ai-compose"), input=el("input","");input.id="mivqo-ai-input";input.type="text";input.placeholder="Ask about products, price, COD...";input.autocomplete="off";input.setAttribute("aria-label","Ask MIVQO Assistant");
-    const send=el("button","","Send");send.id="mivqo-ai-send";send.type="submit";compose.append(input,send);
-    const note=el("div","mivqo-ai-note","Automated shopping helper · Replies use MIVQO product and policy information.");
+    const compose=el("form","mivqo-ai-compose"), input=el("input","");input.id="mivqo-ai-input";input.type="text";input.placeholder=tr("placeholder");input.autocomplete="off";input.setAttribute("aria-label","Ask MIVQO Assistant");
+    const send=el("button","",tr("send"));send.id="mivqo-ai-send";send.type="submit";compose.append(input,send);
+    const note=el("div","mivqo-ai-note",tr("note"));
     panel.append(head,messages,compose,note);document.body.append(launcher,panel);
     const open=()=>{panel.classList.add("is-open");launcher.setAttribute("aria-expanded","true");input.focus();};
     const shut=()=>{panel.classList.remove("is-open");launcher.setAttribute("aria-expanded","false");launcher.focus();};
@@ -31,10 +40,18 @@
     loadCatalog();
   }
   function welcome(box){
-    addMessage("Hi! 👋 ഞാൻ MIVQO Shopping Assistant ആണ്. Product കണ്ടെത്താനും budget അനുസരിച്ച് suggestions നൽകാനും സഹായിക്കാം.", "bot",box);
+    addMessage(tr("welcome"),"bot",box);
     const chips=el("div","mivqo-ai-chips");
-    ["₹500-ന് താഴെ കാണിക്കൂ","Men's watches","COD ഉണ്ടോ?","Return policy"].forEach(q=>{const b=el("button","mivqo-ai-chip",q);b.type="button";b.onclick=()=>answer(q);chips.appendChild(b);});
+    tr("prompts").forEach(q=>{const b=el("button","mivqo-ai-chip",q);b.type="button";b.onclick=()=>answer(q);chips.appendChild(b);});
     box.appendChild(chips);
+  }
+  function refreshLanguage(){
+    const box=document.getElementById("mivqo-ai-messages");if(box){box.innerHTML="";welcome(box);}
+    const input=document.getElementById("mivqo-ai-input"),send=document.getElementById("mivqo-ai-send");
+    const note=document.querySelector(".mivqo-ai-note"),subtitle=document.querySelector(".mivqo-ai-headcopy small"),toggle=document.querySelector(".mivqo-ai-language");
+    if(input)input.placeholder=tr("placeholder");if(send)send.textContent=tr("send");
+    if(note)note.textContent=tr("note");if(subtitle)subtitle.textContent=tr("subtitle");
+    if(toggle)toggle.textContent=language==="en"?"മലയാളം":"English";
   }
   function addMessage(text,who,box=document.getElementById("mivqo-ai-messages")){const m=el("div","mivqo-ai-message "+who,text);box.appendChild(m);box.scrollTop=box.scrollHeight;return m;}
   async function loadCatalog(){
@@ -44,7 +61,7 @@
     }catch(e){console.warn("[MIVQO Assistant] Product catalog unavailable",e);}
   }
   function showProducts(list,box){
-    if(!list.length){addMessage("ഈ തിരച്ചിലിന് അനുയോജ്യമായ product ഇപ്പോൾ കണ്ടെത്താനായില്ല. വേറെ പേര് അല്ലെങ്കിൽ category ഉപയോഗിച്ച് നോക്കാമോ?", "bot",box);return;}
+    if(!list.length){addMessage(tr("noMatch"), "bot",box);return;}
     const wrap=el("div","mivqo-ai-products");
     list.slice(0,5).forEach(p=>{
       const a=el("a","mivqo-ai-product");a.href=SITE+"product.html?id="+encodeURIComponent(p.id);
@@ -62,12 +79,12 @@
     const shipping=/(delivery|shipping|എത്തും|ഡെലിവറി)/.test(q);
     const tracking=/(track|tracking|order status|ഓർഡർ)/.test(q);
     const greetings=/^(hi|hello|hey|hai|ഹായ്|നമസ്കാരം|hello mivqo)$/.test(q);
-    if(greetings){addMessage("ഹായ്! 😊 എന്താണ് അന്വേഷിക്കുന്നത്? Product name, category അല്ലെങ്കിൽ budget പറഞ്ഞാൽ ഞാൻ തിരഞ്ഞു തരാം.", "bot",box);return;}
-    if(returns){addMessage("MIVQO return policy പ്രകാരം product page-ൽ കാണിക്കുന്ന return eligibility, return days, നിബന്ധനകൾ എന്നിവയാണ് ബാധകം. Unboxing സമയത്ത് തുടർച്ചയായ video എടുക്കുക. കൂടുതൽ സഹായത്തിന് WhatsApp വഴി ബന്ധപ്പെടാം: +91 94967 14212.", "bot",box);addWhatsApp(box);return;}
-    if(policy){addMessage("Payment mode ഓരോ product-നും വ്യത്യാസപ്പെടാം. Product page-ൽ COD / Prepaid availability കാണാം. നിങ്ങൾ നോക്കുന്ന product link അയച്ചാൽ അതിന്റെ payment option പരിശോധിക്കാം.", "bot",box);return;}
-    if(shipping){addMessage("Delivery സമയം location-നും courier-നും അനുസരിച്ച് മാറും. Order confirm ചെയ്തതിന് ശേഷം ലഭിക്കുന്ന tracking link വഴി status പരിശോധിക്കാം.", "bot",box);return;}
-    if(tracking){addMessage("നിങ്ങളുടെ order status പരിശോധിക്കാൻ Track Order പേജ് തുറക്കൂ.", "bot",box);const a=el("a","mivqo-ai-chip","Open Track Order →");a.href=SITE+"account.html";a.style.textDecoration="none";box.appendChild(a);return;}
-    if(!catalog.length){addMessage("ഇപ്പോൾ product list load ചെയ്യുകയാണ്. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ചോദിക്കൂ; അല്ലെങ്കിൽ product page-ൽ search ചെയ്യാം.", "bot",box);return;}
+    if(greetings){addMessage(tr("greeting"), "bot",box);return;}
+    if(returns){addMessage(tr("returns"), "bot",box);addWhatsApp(box);return;}
+    if(policy){addMessage(tr("payment"), "bot",box);return;}
+    if(shipping){addMessage(tr("shipping"), "bot",box);return;}
+    if(tracking){addMessage(tr("tracking"), "bot",box);const a=el("a","mivqo-ai-chip",tr("trackLink"));a.href=SITE+"account.html";a.style.textDecoration="none";box.appendChild(a);return;}
+    if(!catalog.length){addMessage(tr("loading"), "bot",box);return;}
     let matches=catalog.filter(p=>p.hay.includes(q)||q.split(" ").filter(w=>w.length>2).some(w=>p.hay.includes(w)));
     if(budget)matches=matches.filter(p=>Number(p.price)<=budget);
     if(/watch|വാച്ച/.test(q))matches=matches.filter(p=>/watch|വാച്ച/.test(p.hay));
@@ -75,10 +92,10 @@
     if(/shoe|shoes|footwear|ഷൂ/.test(q))matches=matches.filter(p=>/shoe|footwear|ഷൂ/.test(p.hay));
     if(/sunglass|glasses|eyewear/.test(q))matches=matches.filter(p=>/sunglass|glass|eyewear/.test(p.hay));
     matches=matches.filter(p=>!p.is_sold_out).sort((a,b)=>Number(a.price)-Number(b.price));
-    if(budget)addMessage("₹"+budget.toLocaleString("en-IN")+"-ന് താഴെയുള്ള matching products:", "bot",box);
-    else addMessage("ഇവയാണ് നിങ്ങളുടെ തിരച്ചിലിനോട് match ചെയ്യുന്ന products:", "bot",box);
+    if(budget)addMessage(tr("budget").replace("{budget}",budget.toLocaleString("en-IN")),"bot",box);
+    else addMessage(tr("matches"),"bot",box);
     showProducts(matches,box);
   }
-  function addWhatsApp(box){const a=el("a","mivqo-ai-chip","Chat on WhatsApp ↗");a.href="https://wa.me/"+WA;a.target="_blank";a.rel="noopener";box.appendChild(a);}
+  function addWhatsApp(box){const a=el("a","mivqo-ai-chip",tr("whatsapp"));a.href="https://wa.me/"+WA;a.target="_blank";a.rel="noopener";box.appendChild(a);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
 })();
