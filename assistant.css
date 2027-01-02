@@ -28,3 +28,4 @@
 
 .mivqo-ai-language{margin-left:auto;border:1px solid #ffffff70;background:#ffffff18;color:#fff;border-radius:999px;padding:7px 10px;font:600 11px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .mivqo-ai-language:hover{background:#ffffff30}
+\n/* Language selector and always-visible WhatsApp support */\n.mivqo-ai-language{max-width:112px;min-width:92px;color:#fff;background:#ffffff18;border:1px solid #ffffff70;border-radius:999px;padding:7px 9px;font:600 11px Inter,sans-serif;outline:none}\n.mivqo-ai-language option{color:#1c2b21;background:#fff}\n.mivqo-ai-support{display:block;margin:0 12px 10px;padding:11px 12px;border-radius:12px;background:#e9f7ee;color:#087443;text-align:center;text-decoration:none;font-size:12px;font-weight:700}\n.mivqo-ai-support:hover{background:#d9f0e2}\n#mivqo-assistant .mivqo-ai-compose{display:none}\n
