@@ -62,7 +62,12 @@ async function trackVisitor() {
     }
 }
 
-trackVisitor();
+// Keep analytics intact, but let the first screen render before the non-critical visit log request.
+if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(() => trackVisitor(), { timeout: 2000 });
+} else {
+    window.setTimeout(() => trackVisitor(), 1200);
+}
 
 // =====================================
 
