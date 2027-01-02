@@ -116,6 +116,6 @@
     else addMessage(tr("matches"),"bot",box);
     showProducts(matches,box);
   }
-  function addWhatsApp(box){const a=el("a","mivqo-ai-chip",tr("whatsapp"));a.href="https://wa.me/"+WA;a.target="_blank";a.rel="noopener";box.appendChild(a);}
+  function addWhatsApp(box){const a=el("a","mivqo-ai-chip",tr("whatsapp"));a.href="https://wa.me/"+WA+"/?text="+encodeURIComponent("Hi MIVQO, I need help with my order or product. Please assist me.");a.target="_blank";a.rel="noopener";box.appendChild(a);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
 })();
