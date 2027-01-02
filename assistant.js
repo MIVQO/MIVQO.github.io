@@ -33,7 +33,6 @@
   function welcome(box){
     addMessage("Hi! 👋 ഞാൻ MIVQO Shopping Assistant ആണ്. Product കണ്ടെത്താനും budget അനുസരിച്ച് suggestions നൽകാനും സഹായിക്കാം.", "bot",box);
     const chips=el("div","mivqo-ai-chips");
-    ["₹500-ന് താഴെ കാണിക്കൂ","Men's watches","COD ഉണ്ടോ?","Return policy"];
     ["₹500-ന് താഴെ കാണിക്കൂ","Men's watches","COD ഉണ്ടോ?","Return policy"].forEach(q=>{const b=el("button","mivqo-ai-chip",q);b.type="button";b.onclick=()=>answer(q);chips.appendChild(b);});
     box.appendChild(chips);
   }
