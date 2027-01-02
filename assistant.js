@@ -98,12 +98,19 @@
     if(shipping){addMessage(tr("shipping"), "bot",box);return;}
     if(tracking){addMessage(tr("tracking"), "bot",box);const a=el("a","mivqo-ai-chip",tr("trackLink"));a.href=SITE+"account.html";a.style.textDecoration="none";box.appendChild(a);return;}
     if(!catalog.length){addMessage(tr("loading"), "bot",box);return;}
-    let matches=catalog.filter(p=>p.hay.includes(q)||q.split(" ").filter(w=>w.length>2).some(w=>p.hay.includes(w)));
+    const wantsBudgetOnly = !!budget && /(under|below|less than|show|products|product|₹|rupees|താഴെ|से कम|கீழ்|లోపు|ಒಳಗಿನ|কম)/i.test(question);
+    const categoryWatch = /watch|വാച്ച|घड़ी|கடிகாரம்|వాచ్|ವಾಚ್|ঘড়ি/i.test(q);
+    const categoryShirt = /shirt|t shirt|tee|ഷർട്ട്|शर्ट|சட்டை|షర్ట്|ಶರ್ಟ್|শার্ট/i.test(q);
+    const categoryShoe = /shoe|shoes|footwear|ഷൂ|जूते|காலணி|షూ|ಶೂ|জুতা/i.test(q);
+    const categoryGlass = /sunglass|glasses|eyewear|चश्मा|கண்ணாடி|కళ్లద్దాలు|ಕನ್ನಡಕ|চশমা/i.test(q);
+    let matches = wantsBudgetOnly
+      ? catalog.slice()
+      : catalog.filter(p=>p.hay.includes(q)||q.split(" ").filter(w=>w.length>2 && !["show","under","below","less","than","products","product","men","mens"].includes(w)).some(w=>p.hay.includes(w)));
     if(budget)matches=matches.filter(p=>Number(p.price)<=budget);
-    if(/watch|വാച്ച|घड़ी|கடிகாரம்|వాచ్|ವಾಚ್|ঘড়ি/.test(q))matches=matches.filter(p=>/watch|വാച്ച/.test(p.hay));
+    if(categoryWatch)matches=matches.filter(p=>/watch|വാച്ച/.test(p.hay));
     if(/shirt|t shirt|tee|ഷർട്ട്|शर्ट|சட்டை|షర్ట్|ಶರ್ಟ್|শার্ট/.test(q))matches=matches.filter(p=>/shirt|tee|ഷർട്ട്/.test(p.hay));
-    if(/shoe|shoes|footwear|ഷൂ|जूते|காலணி|షూ|ಶೂ|জুতা/.test(q))matches=matches.filter(p=>/shoe|footwear|ഷൂ/.test(p.hay));
-    if(/sunglass|glasses|eyewear|चश्मा|கண்ணாடி|కళ్లద్దాలు|ಕನ್ನಡಕ|চশমা/.test(q))matches=matches.filter(p=>/sunglass|glass|eyewear/.test(p.hay));
+    if(categoryShoe)matches=matches.filter(p=>/shoe|footwear|ഷൂ/.test(p.hay));
+    if(categoryGlass)matches=matches.filter(p=>/sunglass|glass|eyewear/.test(p.hay));
     matches=matches.filter(p=>!p.is_sold_out).sort((a,b)=>Number(a.price)-Number(b.price));
     if(budget)addMessage(tr("budget").replace("{budget}",budget.toLocaleString("en-IN")),"bot",box);
     else addMessage(tr("matches"),"bot",box);
