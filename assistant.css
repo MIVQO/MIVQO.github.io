@@ -25,3 +25,6 @@
 .mivqo-ai-note{text-align:center;color:#87938a;font-size:10px;padding:0 10px 9px;background:#fff}
 @media(max-width:520px){#mivqo-assistant-launcher{right:14px;bottom:14px;padding:13px 16px}#mivqo-assistant{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(590px,calc(100dvh - 88px));border-radius:18px}}
 @media(prefers-reduced-motion:reduce){#mivqo-assistant.is-open{animation:none}}
+
+.mivqo-ai-language{margin-left:auto;border:1px solid #ffffff70;background:#ffffff18;color:#fff;border-radius:999px;padding:7px 10px;font:600 11px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.mivqo-ai-language:hover{background:#ffffff30}
