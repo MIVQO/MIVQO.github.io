@@ -5,7 +5,7 @@
 #mivqo-assistant.is-open{display:flex;flex-direction:column;animation:mivqoAiIn .2s ease-out}
 @keyframes mivqoAiIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 .mivqo-ai-head{background:linear-gradient(135deg,#075f38,#10864d);color:#fff;padding:17px 18px;display:flex;align-items:center;gap:12px}
-.mivqo-ai-avatar{width:40px;height:40px;border-radius:14px;background:#ffffff20;display:grid;place-items:center;font-size:20px}
+.mivqo-ai-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#ffffff20;display:grid;place-items:center;font-size:20px}
 .mivqo-ai-headcopy{flex:1}.mivqo-ai-headcopy strong{display:block;font-size:15px}.mivqo-ai-headcopy small{display:block;margin-top:4px;color:#d5f2df;font-size:11px}
 .mivqo-ai-close{border:0;background:#ffffff20;color:white;width:32px;height:32px;border-radius:50%;font-size:20px;cursor:pointer}
 .mivqo-ai-messages{padding:16px;overflow:auto;flex:1;background:#f7faf7;display:flex;flex-direction:column;gap:12px}
