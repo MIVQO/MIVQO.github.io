@@ -41,7 +41,7 @@
     const compose=el("form","mivqo-ai-compose"), input=el("input","");input.id="mivqo-ai-input";input.type="text";input.placeholder=tr("placeholder");input.autocomplete="off";input.setAttribute("aria-label","Ask MIVQO Assistant");
     const send=el("button","",tr("send"));send.id="mivqo-ai-send";send.type="submit";compose.append(input,send);
     const note=el("div","mivqo-ai-note",tr("note"));
-    const support=el("a","mivqo-ai-support",tr("whatsapp"));support.href="https://wa.me/"+WA;support.target="_blank";support.rel="noopener";
+    const support=el("a","mivqo-ai-support",tr("whatsapp"));support.href="https://wa.me/"+WA+"?text="+encodeURIComponent("Hi MIVQO, I need help with my order or product. Please assist me.");support.target="_blank";support.rel="noopener";
     panel.append(head,messages,support,note);document.body.append(launcher,panel);
     const open=()=>{panel.classList.add("is-open");launcher.setAttribute("aria-expanded","true");input.focus();};
     const shut=()=>{panel.classList.remove("is-open");launcher.setAttribute("aria-expanded","false");launcher.focus();};
